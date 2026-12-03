@@ -176,10 +176,10 @@ Cada issue de método inclui a escrita da subseção correspondente do relatóri
 
 1. Pegue a sua issue e crie a branch `feature/<nº>-<assunto>` a partir de `develop`.
 2. Faça commits pequenos no padrão *Conventional Commits* (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`).
-3. Abra o PR para `develop` preenchendo o template, com `Closes #<nº>`. Ele só entra com o CI verde e a revisão de um colega.
+3. Abra o PR para `develop` preenchendo o template, com `Closes #<nº>`. Ele só entra com o CI verde e a revisão de um colega. Depois do merge, feche a issue à mão: o GitHub só fecha issues sozinho em PRs para a `main`.
 4. Integre pelo menos uma vez por dia.
 
-`develop` é a branch padrão durante o desenvolvimento; `main` recebe apenas a versão entregue. **Code freeze em 06/12 às 18:00**: depois disso, só correções.
+`main` é a branch padrão e recebe apenas a versão entregue; o desenvolvimento acontece em `develop`. **Code freeze em 06/12 às 18:00**: depois disso, só correções.
 
 ## Referências
 
@@ -217,25 +217,25 @@ Grafos direcionados:
     </td>
     <td align="center" width="140">
       <a href="https://github.com/danielalvesbr" title="Daniel Alves">
-        <img src="https://github.com/danielalvesbr.png?size=100" width="100px;" alt="Foto de Daniel Alves Gonçalves"/><br>
+        <img src="https://github.com/danielalvesbr.png?size=100" width="100px;" alt="Foto de Daniel Alves"/><br>
         <sub>
-          <img src="https://img.shields.io/badge/-Daniel%20Alves%20Gon%C3%A7alves-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Daniel Alves Gonçalves">
+          <img src="https://img.shields.io/badge/-Daniel%20Alves-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Daniel Alves">
         </sub>
       </a>
     </td>
     <td align="center" width="140">
       <a href="https://github.com/IzadoraGalarza" title="Izadora Galarza">
-        <img src="https://github.com/IzadoraGalarza.png?size=100" width="100px;" alt="Foto de Izadora Galarza Alves"/><br>
+        <img src="https://github.com/IzadoraGalarza.png?size=100" width="100px;" alt="Foto de Izadora Galarza"/><br>
         <sub>
-          <img src="https://img.shields.io/badge/-Izadora%20Galarza%20Alves-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Izadora Galarza Alves">
+          <img src="https://img.shields.io/badge/-Izadora%20Galarza-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Izadora Galarza">
         </sub>
       </a>
     </td>
     <td align="center" width="140">
       <a href="https://github.com/JooaoPedro15" title="Joao Pedro Costa">
-        <img src="https://github.com/JooaoPedro15.png?size=100" width="100px;" alt="Foto de Joao Pedro Costa e Silva"/><br>
+        <img src="https://github.com/JooaoPedro15.png?size=100" width="100px;" alt="Foto de Joao Pedro Costa"/><br>
         <sub>
-          <img src="https://img.shields.io/badge/-Joao%20Pedro%20Costa%20e%20Silva-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Joao Pedro Costa e Silva">
+          <img src="https://img.shields.io/badge/-Joao%20Pedro%20Costa-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Joao Pedro Costa">
         </sub>
       </a>
     </td>
@@ -262,9 +262,9 @@ Grafos direcionados:
     </td>
     <td align="center" width="140">
       <a href="https://github.com/marvnnn" title="Mateus Martins">
-        <img src="https://github.com/marvnnn.png?size=100" width="100px;" alt="Foto de Mateus Martins Parreiras"/><br>
+        <img src="https://github.com/marvnnn.png?size=100" width="100px;" alt="Foto de Mateus Martins"/><br>
         <sub>
-          <img src="https://img.shields.io/badge/-Mateus%20Martins%20Parreiras-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Mateus Martins Parreiras">
+          <img src="https://img.shields.io/badge/-Mateus%20Martins-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Mateus Martins">
         </sub>
       </a>
     </td>
