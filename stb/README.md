@@ -1,4 +1,4 @@
-# STB (código de terceiros)
+# STB
 
 Bibliotecas *header-only* de Sean Barrett, obtidas em <https://github.com/nothings/stb>. Elas são usadas **apenas** para ler e gravar arquivos de imagem; todo o processamento é código do projeto.
 

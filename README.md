@@ -48,13 +48,13 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 ```txt
 .
-├── .github/
+├── .github/              # modelo de pull request
 │   └── workflows/        # integração contínua: compila e testa cada PR
-├── artigos/              # artigos de referência do enunciado
 ├── dados/
 │   ├── imagens/          # imagens de entrada (cinza e coloridas)
 │   └── sementes/         # sementes da IFT, uma lista por imagem
 ├── docs/                 # enunciado e material de estudo
+│   └── artigos/          # artigos de referência do enunciado
 ├── relatorio/            # relatório em LaTeX, modelo JBCS
 │   └── figuras/          # figuras usadas no relatório
 ├── resultados/           # saídas oficiais dos experimentos e métricas
@@ -64,8 +64,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 │   ├── grafo/            # grafo da imagem, estruturas de dados, MST e grafo direcionado
 │   ├── imagem/           # leitura e escrita, filtros e visualizações
 │   └── segmentacao/      # Felzenszwalb-Huttenlocher, Cousty et al., IFT e arborescência
-├── terceiros/
-│   └── stb/              # bibliotecas de leitura/escrita de imagens (código de terceiros)
+├── stb/                  # bibliotecas de leitura/escrita de imagens (código de terceiros)
 └── testes/               # testes de unidade
 ```
 
@@ -184,7 +183,7 @@ Cada issue de método inclui a escrita da subseção correspondente do relatóri
 
 ## Referências
 
-Artigos em [`artigos/`](artigos/):
+Artigos em [`docs/artigos/`](docs/artigos/):
 
 - P. F. Felzenszwalb e D. P. Huttenlocher. *Efficient graph-based image segmentation*. International Journal of Computer Vision 59(2):167–181, 2004.
 - J. Cousty, L. Najman, Y. Kenmochi e S. J. F. Guimarães. *Hierarchical segmentations with graphs: quasi-flat zones, minimum spanning trees, and saliency maps*. Journal of Mathematical Imaging and Vision 60(4):479–502, 2018.
