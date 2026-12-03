@@ -1,0 +1,14 @@
+# Normaliza fins de linha (o repositório é editado em Windows e Linux)
+* text=auto
+
+# Scripts precisam de LF, senão o bash falha com "\r: command not found"
+*.sh text eol=lf
+Makefile text eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.pdf binary
+*.ttf binary

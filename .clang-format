@@ -1,0 +1,12 @@
+# Formatação única do projeto.
+# VS Code (extensão C/C++): Shift+Alt+F (Format Document). Linha de comando: clang-format -i arquivo.cpp
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+DerivePointerAlignment: false
+PointerAlignment: Left
+IncludeBlocks: Preserve

@@ -1,0 +1,28 @@
+## Compilação (executável e testes ficam em build/)
+build/
+*.o
+*.obj
+*.exe
+grafoseg
+
+## Execuções avulsas fora dos experimentos oficiais
+saida/
+
+## LaTeX: auxiliares (main.tex, figuras e o PDF final são versionados)
+relatorio/*.aux
+relatorio/*.bbl
+relatorio/*.blg
+relatorio/*.fdb_latexmk
+relatorio/*.fls
+relatorio/*.log
+relatorio/*.out
+relatorio/*.synctex.gz
+relatorio/*.toc
+relatorio/*.xdv
+
+## Editores e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
