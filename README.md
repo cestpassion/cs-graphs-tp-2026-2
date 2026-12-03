@@ -1,6 +1,6 @@
-# grafoseg
+# Segmentação de Imagens por Particionamento de Grafos
 
-**Segmentação de imagens por particionamento de grafos.** Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
+Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
 > **Situação:** repositório em montagem. O código ainda não existe; o trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco *Entrega TP 2026/2*. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
 
@@ -12,7 +12,7 @@ Segmentar uma imagem é dividi-la em regiões cujos pixels se parecem entre si e
 - cada par de pixels vizinhos é ligado por uma aresta cujo peso mede o quanto eles diferem;
 - uma segmentação é uma partição desse grafo em subgrafos conexos.
 
-O `grafoseg` implementa três formas de obter essa partição, estudadas nos artigos indicados no enunciado. Ele também compara o comportamento delas em imagens em níveis de cinza e coloridas, e discute o que muda quando o grafo é direcionado.
+O programa deste trabalho, `grafoseg`, implementa três formas de obter essa partição, estudadas nos artigos indicados no enunciado. Ele também compara o comportamento delas em imagens em níveis de cinza e coloridas, e discute o que muda quando o grafo é direcionado.
 
 ## Escopo do trabalho
 
