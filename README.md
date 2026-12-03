@@ -268,12 +268,13 @@ Grafos direcionados:
         </sub>
       </a>
     </td>
-    <!-- TODO: substituir pelo nome e GitHub do 9º integrante -->
     <td align="center" width="140">
-      <img src="https://github.com/ghost.png?size=100" width="100px;" alt="Integrante a definir"/><br>
-      <sub>
-        <img src="https://img.shields.io/badge/-A%20definir-181717?style=flat-square&logo=github&logoColor=white" alt="Integrante a definir">
-      </sub>
+      <a href="https://github.com/MiguelPessoaLF" title="Miguel Pessoa">
+        <img src="https://github.com/MiguelPessoaLF.png?size=100" width="100px;" alt="Foto de Miguel Pessoa"/><br>
+        <sub>
+          <img src="https://img.shields.io/badge/-Miguel%20Pessoa-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Miguel Pessoa">
+        </sub>
+      </a>
     </td>
   </tr>
 </table>
