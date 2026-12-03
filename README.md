@@ -64,7 +64,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 │   ├── grafo/            # grafo da imagem, estruturas de dados, MST e grafo direcionado
 │   ├── imagem/           # leitura e escrita, filtros e visualizações
 │   └── segmentacao/      # Felzenszwalb-Huttenlocher, Cousty et al., IFT e arborescência
-├── stb/                  # bibliotecas de leitura/escrita de imagens (código de terceiros)
+├── stb/                  # bibliotecas de leitura/escrita de imagens
 └── testes/               # testes de unidade
 ```
 
