@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - feature/01-base
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar versao do compilador
+        run: g++ --version
+
+      - name: Compilar projeto
+        run: make CXXFLAGS="-std=c++17 -Wall -Wextra -O2 -Werror"
+
+      - name: Executar testes
+        run: make testes CXXFLAGS="-std=c++17 -Wall -Wextra -O2 -Werror"
