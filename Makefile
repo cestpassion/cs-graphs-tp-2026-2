@@ -28,6 +28,7 @@ FONTES += src/segmentacao/Cousty.cpp
 # Arquivos de teste
 TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
+TESTES += testes/teste_cousty.cpp
 
 # Arquivos de cabeçalho
 CABECALHOS := $(wildcard src/*/*.hpp testes/*.hpp stb/*.h)
