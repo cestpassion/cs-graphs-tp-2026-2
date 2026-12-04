@@ -5,58 +5,53 @@
 #include <filesystem>
 #include <iostream>
 
-int main(int argc, char* argv[]){
-    try{
-        //interpreta e valida argumentos
+int main(int argc, char* argv[]) {
+    try {
+        // interpreta e valida argumentos
         std::string erro;
         const auto op = interpretarOpcoes(argc, argv, erro);
 
-        if(!op){
+        if (!op) {
             std::cerr << "Erro: " << erro << "\n";
             return 1;
         }
 
-        //exibe ajuda, se solicitado
-        if(op->ajuda){
+        // exibe ajuda, se solicitado
+        if (op->ajuda) {
             mostrarAjuda();
             return 0;
         }
 
-        //carrega a imagem
+        // carrega a imagem
         auto img = Imagem::carregar(op->imagem);
 
-        if(!img){
+        if (!img) {
             std::cerr << "Erro ao carregar a imagem: " << op->imagem << "\n";
-            return 1; 
+            return 1;
         }
 
-        //converte para escala cinza
-        if(op->modo == "cinza"){
+        // converte para escala cinza
+        if (op->modo == "cinza") {
             img = img->emCinza();
         }
 
         // metodo copia
-        if(op->metodo == "copia"){
-            //filtros e metricas ainda nao integrados
-            if(op->mediana || !op->metricas.empty()){
+        if (op->metodo == "copia") {
+            // filtros e metricas ainda nao integrados
+            if (op->mediana || !op->metricas.empty()) {
                 std::cerr << "Filtros e metricas ainda nao integrados\n";
                 return 1;
             }
 
             // obtem nome da imagem sem extensao
-            const std::string nome =
-                  std::filesystem::path(op->imagem).stem().string();
+            const std::string nome = std::filesystem::path(op->imagem).stem().string();
 
             // define o caminho de saida
-            const std::filesystem::path destino = 
-                 std::filesystem::path(op->saida)
-                  / nome
-                 / op->metodo
-                / op->modo
-               / "original_copia.png";
+            const std::filesystem::path destino = std::filesystem::path(op->saida) / nome /
+                                                  op->metodo / op->modo / "original_copia.png";
 
-            //salva imagem
-            if(!img->salvar(destino.string())){
+            // salva imagem
+            if (!img->salvar(destino.string())) {
                 std::cerr << "Erro ao salvar imagem: " << destino.string() << "\n";
                 return 1;
             }
@@ -65,10 +60,10 @@ int main(int argc, char* argv[]){
             return 0;
         }
 
-        //metodos ainda nao implementados
+        // metodos ainda nao implementados
         std::cerr << "Metodo ainda nao implementado: " << op->metodo << "\n";
         return 1;
-    }catch(const std::exception& e){
+    } catch (const std::exception& e) {
         std::cerr << "Erro: " << e.what() << "\n";
         return 1;
     }

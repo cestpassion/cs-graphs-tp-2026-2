@@ -1,15 +1,15 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
-#include <optional>
 
-struct Opcoes{
-    //Argumentos principais
+struct Opcoes {
+    // Argumentos principais
     std::string metodo;
     std::string imagem;
 
-    //Opcoes comuns
+    // Opcoes comuns
     std::string modo = "cor";
     int vizinhanca = 8;
     std::string saida = "saida";
@@ -17,13 +17,13 @@ struct Opcoes{
     std::string metricas;
     bool ajuda = false;
 
-    //Felzenswalb e Huttenlocher
+    // Felzenswalb e Huttenlocher
     double k = 300.0;
     int tamMin = 20;
     double sigma = 0.8;
     std::string estrategiaCor = "canais";
 
-    //Cousty
+    // Cousty
     std::vector<double> lambdas = {10, 20, 40, 80};
 
     // Image Foresting Transform
@@ -31,15 +31,13 @@ struct Opcoes{
     int gradeX = 3;
     int gradeY = 3;
 
-    //Arborescencia
+    // Arborescencia
     double lambda = 30.0;
     double alfa = 1.0;
 };
 
 // interpreta e valida os argumentos da linha de comando
-std::optional<Opcoes> interpretarOpcoes(
-    int argc, char* argv[], std::string& erro
-);
+std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& erro);
 
-//mostra as instruções de utilização
+// mostra as instruções de utilização
 void mostrarAjuda();

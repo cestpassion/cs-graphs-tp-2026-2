@@ -5,116 +5,114 @@
 #include <iostream>
 #include <stdexcept>
 
-namespace{
-    //verifica se o metodo existe
-    bool metodoValido(const std::string& metodo){
-        return metodo == "copia" ||
-        metodo == "fh" || metodo =="cousty" ||
-        metodo == "ift" || metodo == "arborescencia";
+namespace {
+// verifica se o metodo existe
+bool metodoValido(const std::string& metodo) {
+    return metodo == "copia" || metodo == "fh" || metodo == "cousty" || metodo == "ift" ||
+           metodo == "arborescencia";
+}
+
+// converte um texto em numero real nao negativo
+double lerReal(const std::string& texto) {
+    try {
+        std::size_t pos = 0;
+        double valor = std::stod(texto, &pos);
+        if (pos == texto.size() && std::isfinite(valor) && valor >= 0) {
+            return valor;
+        }
+    } catch (const std::exception&) {
     }
 
-    //converte um texto em numero real nao negativo
-    double lerReal(const std::string& texto){
-        try{
-            std::size_t pos = 0;
-            double valor = std::stod(texto, &pos);
-            if(pos == texto.size() && std::isfinite(valor) && valor >= 0){
-                return valor;
-            }
-        }catch(const std::exception&){
+    throw std::runtime_error("Numero real invalido: " + texto);
+}
 
+// converte um texto em inteiro positivo
+int lerInteiro(const std::string& texto) {
+    try {
+        std::size_t pos = 0;
+        int valor = std::stoi(texto, &pos);
+        if (pos == texto.size() && valor > 0) {
+            return valor;
+        }
+    } catch (const std::exception&) {
+    }
+
+    throw std::runtime_error("Inteiro positivo invalido: " + texto);
+}
+
+// converte uma lista de lambdas em vetor
+std::vector<double> lerLambdas(const std::string& texto) {
+    std::vector<double> lambdas;
+    std::size_t inicio = 0;
+
+    while (true) {
+        std::size_t fim = texto.find(',', inicio);
+
+        std::string parte =
+            texto.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio);
+        if (parte.empty()) {
+            throw std::runtime_error("Lista de lambdas inalida: " + texto);
         }
 
-        throw std::runtime_error("Numero real invalido: " + texto);
-    }
+        lambdas.push_back(lerReal(parte));
 
-    //converte um texto em inteiro positivo
-    int lerInteiro(const std::string& texto){
-        try{
-            std::size_t pos = 0;
-            int valor = std::stoi(texto, &pos);
-            if(pos == texto.size() && valor > 0){
-                return valor;
-            }
-        }catch(const std::exception&){
-
+        if (fim == std::string::npos) {
+            break;
         }
+        inicio = fim + 1;
+    }
+    return lambdas;
+}
 
-        throw std::runtime_error("Inteiro positivo invalido: " + texto);
+// interpreta uma grade
+void lerGrade(const std::string& texto, Opcoes& op) {
+    std::size_t pos = texto.find('x');
+
+    if (pos == std::string::npos) {
+        throw std::runtime_error("Grade invalida. Utilize o formato 3x3");
     }
 
-    //converte uma lista de lambdas em vetor
-    std::vector<double> lerLambdas(const std::string& texto){
-        std::vector<double> lambdas;
-        std::size_t inicio = 0;
+    op.gradeY = lerInteiro(texto.substr(0, pos));
+    op.gradeX = lerInteiro(texto.substr(pos + 1));
+}
 
-        while(true){
-            std::size_t fim = texto.find(',', inicio);
-
-            std::string parte = texto.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio);
-            if(parte.empty()){
-                throw std::runtime_error("Lista de lambdas inalida: " + texto);
-            }
-
-            lambdas.push_back(lerReal(parte));
-
-            if(fim == std::string::npos){
-                break;
-            }
-            inicio = fim + 1;
-        }
-        return lambdas;
-    }
-
-    // interpreta uma grade
-    void lerGrade(const std::string& texto, Opcoes& op){
-        std::size_t pos = texto.find('x');
-
-        if(pos == std::string::npos){
-            throw std::runtime_error("Grade invalida. Utilize o formato 3x3");
-        }
-
-        op.gradeY = lerInteiro(texto.substr(0,pos));
-        op.gradeX = lerInteiro(texto.substr(pos+1));
-    }
-
-    //Verifica se uma opcao pertence ao metodo escolhido
-    void exigirMetodo(const Opcoes& op, const std::string& metodo, const std::string& opcao){
-        if(op.metodo != metodo){
-            throw std::runtime_error(opcao + " pertence ao metodo " + metodo);
-        }
-    }
-
-    // verifica se um arquivo existe
-    bool arquivoExiste(const std::string& caminho){
-        std::error_code erro;
-        return std::filesystem::is_regular_file(caminho, erro);
+// Verifica se uma opcao pertence ao metodo escolhido
+void exigirMetodo(const Opcoes& op, const std::string& metodo, const std::string& opcao) {
+    if (op.metodo != metodo) {
+        throw std::runtime_error(opcao + " pertence ao metodo " + metodo);
     }
 }
 
+// verifica se um arquivo existe
+bool arquivoExiste(const std::string& caminho) {
+    std::error_code erro;
+    return std::filesystem::is_regular_file(caminho, erro);
+}
+}  // namespace
+
 // Interpreta os argumentos recebidos pelo terminal
-std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& erro){
+std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& erro) {
     Opcoes op;
     erro.clear();
 
-    try{
-        //permite executar somente --ajuda
-        if(argc == 2 && std::string(argv[1]) == "--ajuda"){
+    try {
+        // permite executar somente --ajuda
+        if (argc == 2 && std::string(argv[1]) == "--ajuda") {
             op.ajuda = true;
             return op;
         }
 
-        if(argc < 3){
+        if (argc < 3) {
             throw std::runtime_error("Informe o metodo e a imagem. Utilize --ajuda");
         }
 
         op.metodo = argv[1];
 
-        if(!metodoValido(op.metodo)){
+        if (!metodoValido(op.metodo)) {
             throw std::runtime_error("Metodo desconhecido: " + op.metodo);
         }
 
-        if(argc == 3 && std::string(argv[2]) == "--ajuda"){
+        if (argc == 3 && std::string(argv[2]) == "--ajuda") {
             op.ajuda = true;
             return op;
         }
@@ -125,172 +123,171 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
         bool informouSementes = false;
 
         // percorre as opceos informadas
-        for(int i = 3; i < argc; i++){
+        for (int i = 3; i < argc; i++) {
             std::string opcao = argv[i];
 
-            //obtem o arguemnto seguinte
-            auto proximoValor = [&]() -> std::string{
-                if(i + 1 >= argc || std::string(argv[i+1]).rfind("--", 0) == 0){
+            // obtem o arguemnto seguinte
+            auto proximoValor = [&]() -> std::string {
+                if (i + 1 >= argc || std::string(argv[i + 1]).rfind("--", 0) == 0) {
                     throw std::runtime_error("Valor ausente para " + opcao);
                 }
 
                 std::string valor = argv[++i];
 
-                if(valor.empty()){
+                if (valor.empty()) {
                     throw std::runtime_error("Valor vazio para " + opcao);
                 }
                 return valor;
             };
 
-            //opcoes comuns
-            if(opcao == "--ajuda"){
+            // opcoes comuns
+            if (opcao == "--ajuda") {
                 op.ajuda = true;
                 return op;
             }
 
-            else if(opcao == "--modo"){
+            else if (opcao == "--modo") {
                 op.modo = proximoValor();
 
-                if(op.modo != "cinza" && op.modo != "cor"){
+                if (op.modo != "cinza" && op.modo != "cor") {
                     throw std::runtime_error("Modo deve ser cinza ou cor");
                 }
             }
 
-            else if(opcao == "--vizinhanca"){
+            else if (opcao == "--vizinhanca") {
                 op.vizinhanca = lerInteiro(proximoValor());
 
-                if(op.vizinhanca != 4 && op.vizinhanca != 8){
+                if (op.vizinhanca != 4 && op.vizinhanca != 8) {
                     throw std::runtime_error("Vizinhanca deve ser 4 ou 8");
                 }
             }
 
-            else if (opcao == "--saida"){
+            else if (opcao == "--saida") {
                 op.saida = proximoValor();
             }
 
-            else if(opcao == "--mediana"){
+            else if (opcao == "--mediana") {
                 op.mediana = true;
             }
 
-            else if(opcao == "--metricas"){
+            else if (opcao == "--metricas") {
                 op.metricas = proximoValor();
             }
 
             // Felzenszwalb e Huttenlocher
-            else if(opcao == "--k"){
+            else if (opcao == "--k") {
                 exigirMetodo(op, "fh", opcao);
                 op.k = lerReal(proximoValor());
             }
 
-            else if(opcao == "--tam-min"){
+            else if (opcao == "--tam-min") {
                 exigirMetodo(op, "fh", opcao);
                 op.tamMin = lerInteiro(proximoValor());
             }
 
-            else if(opcao == "--sigma"){
+            else if (opcao == "--sigma") {
                 exigirMetodo(op, "fh", opcao);
                 op.sigma = lerReal(proximoValor());
             }
 
-            else if(opcao == "--estrategia-cor"){
+            else if (opcao == "--estrategia-cor") {
                 exigirMetodo(op, "fh", opcao);
                 op.estrategiaCor = proximoValor();
 
-                if(op.estrategiaCor != "canais" && op.estrategiaCor != "rgb"){
+                if (op.estrategiaCor != "canais" && op.estrategiaCor != "rgb") {
                     throw std::runtime_error("Estrategia de cor deve ser canais ou rgb");
                 }
             }
 
-            //Cousty
-            else if(opcao == "--lambdas"){
+            // Cousty
+            else if (opcao == "--lambdas") {
                 exigirMetodo(op, "cousty", opcao);
                 op.lambdas = lerLambdas(proximoValor());
             }
 
             // Image Foresting Transform
-            else if(opcao == "--sementes"){
+            else if (opcao == "--sementes") {
                 exigirMetodo(op, "ift", opcao);
                 op.sementes = proximoValor();
                 informouSementes = true;
             }
 
-            else if(opcao == "--grade"){
+            else if (opcao == "--grade") {
                 exigirMetodo(op, "ift", opcao);
                 lerGrade(proximoValor(), op);
                 informouGrade = true;
             }
 
-            //Arborescencia
-            else if(opcao == "--lambda"){
+            // Arborescencia
+            else if (opcao == "--lambda") {
                 exigirMetodo(op, "arborescencia", opcao);
                 op.lambda = lerReal(proximoValor());
             }
 
-            else if(opcao == "--alfa"){
+            else if (opcao == "--alfa") {
                 exigirMetodo(op, "arborescencia", opcao);
                 op.alfa = lerReal(proximoValor());
             }
 
-            //Opcao desconhecida
-            else{
+            // Opcao desconhecida
+            else {
                 throw std::runtime_error("Opcao desconhecida: " + opcao);
             }
         }
 
-        if(!arquivoExiste(op.imagem)){
+        if (!arquivoExiste(op.imagem)) {
             throw std::runtime_error("Imagem inexistente: " + op.imagem);
         }
 
         // sementes e grade sao alternativas
-        if(informouGrade && informouSementes){
+        if (informouGrade && informouSementes) {
             throw std::runtime_error("Utilize --sementes ou --grade, nao ambos");
         }
 
-        if(informouSementes && !arquivoExiste(op.sementes)){
+        if (informouSementes && !arquivoExiste(op.sementes)) {
             throw std::runtime_error("Arquivo de sementes inexistentes: " + op.sementes);
         }
 
         return op;
-    } catch(const std::exception& e){
+    } catch (const std::exception& e) {
         erro = e.what();
         return std::nullopt;
     }
 }
 
-//exibe as instruções de utilização
-void mostrarAjuda(){
-     std::cout <<
-        "Uso: grafoseg <metodo> <imagem> [opcoes]\n"
-        "\n"
-        "Metodos:\n"
-        "  copia          Leitura e escrita de imagem\n"
-        "  fh             Felzenszwalb e Huttenlocher\n"
-        "  cousty         Segmentacao hierarquica\n"
-        "  ift            Image Foresting Transform\n"
-        "  arborescencia  Grafo direcionado\n"
-        "\n"
-        "Opcoes comuns:\n"
-        "  --modo cinza|cor       (padrao: cor)\n"
-        "  --vizinhanca 4|8       (padrao: 8)\n"
-        "  --saida <pasta>        (padrao: saida)\n"
-        "  --mediana              (padrao: desativado)\n"
-        "  --metricas <csv>       (padrao: nenhum)\n"
-        "  --ajuda                Exibe esta ajuda\n"
-        "\n"
-        "Opcoes de fh:\n"
-        "  --k <real>             (padrao: 300)\n"
-        "  --tam-min <inteiro>    (padrao: 20)\n"
-        "  --sigma <real>         (padrao: 0.8)\n"
-        "  --estrategia-cor canais|rgb (padrao: canais)\n"
-        "\n"
-        "Opcoes de cousty:\n"
-        "  --lambdas <lista>      (padrao: 10,20,40,80)\n"
-        "\n"
-        "Opcoes de ift:\n"
-        "  --sementes <csv>       Arquivo de sementes\n"
-        "  --grade LxC            (padrao: 3x3)\n"
-        "\n"
-        "Opcoes de arborescencia:\n"
-        "  --lambda <real>        (padrao: 30)\n"
-        "  --alfa <real>          (padrao: 1.0)\n";
+// exibe as instruções de utilização
+void mostrarAjuda() {
+    std::cout << "Uso: grafoseg <metodo> <imagem> [opcoes]\n"
+                 "\n"
+                 "Metodos:\n"
+                 "  copia          Leitura e escrita de imagem\n"
+                 "  fh             Felzenszwalb e Huttenlocher\n"
+                 "  cousty         Segmentacao hierarquica\n"
+                 "  ift            Image Foresting Transform\n"
+                 "  arborescencia  Grafo direcionado\n"
+                 "\n"
+                 "Opcoes comuns:\n"
+                 "  --modo cinza|cor       (padrao: cor)\n"
+                 "  --vizinhanca 4|8       (padrao: 8)\n"
+                 "  --saida <pasta>        (padrao: saida)\n"
+                 "  --mediana              (padrao: desativado)\n"
+                 "  --metricas <csv>       (padrao: nenhum)\n"
+                 "  --ajuda                Exibe esta ajuda\n"
+                 "\n"
+                 "Opcoes de fh:\n"
+                 "  --k <real>             (padrao: 300)\n"
+                 "  --tam-min <inteiro>    (padrao: 20)\n"
+                 "  --sigma <real>         (padrao: 0.8)\n"
+                 "  --estrategia-cor canais|rgb (padrao: canais)\n"
+                 "\n"
+                 "Opcoes de cousty:\n"
+                 "  --lambdas <lista>      (padrao: 10,20,40,80)\n"
+                 "\n"
+                 "Opcoes de ift:\n"
+                 "  --sementes <csv>       Arquivo de sementes\n"
+                 "  --grade LxC            (padrao: 3x3)\n"
+                 "\n"
+                 "Opcoes de arborescencia:\n"
+                 "  --lambda <real>        (padrao: 30)\n"
+                 "  --alfa <real>          (padrao: 1.0)\n";
 }
