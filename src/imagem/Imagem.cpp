@@ -27,10 +27,10 @@ std::optional<Imagem> Imagem::carregar(const std::string& caminho){
     }
 
     // 1 ou 2 canais, viram 1 e os demais viram 3
-    const int desejados = (canaisOriginais <= 2) ? 1 : 3;
+    const int desired_channels = (canaisOriginais <= 2) ? 1 : 3;
 
     //carrega os pixels convertidos para canais
-    unsigned char* pixels = stbi_load(caminho.c_str(), &w, &h, &canaisOriginais, desejados);
+    unsigned char* pixels = stbi_load(caminho.c_str(), &w, &h, &canaisOriginais, desired_channels);
     if(pixels == nullptr){
         return std::nullopt; //caso de falha
     }
@@ -38,9 +38,9 @@ std::optional<Imagem> Imagem::carregar(const std::string& caminho){
     Imagem img;
     img.largura = w;
     img.altura = h;
-    img.canais = desejados;
+    img.canais = desired_channels;
     // copia bytes stb para dados
-    img.dados.assign(pixels, pixels + static_cast<std::size_t>(w) * h * desejados);
+    img.dados.assign(pixels, pixels + static_cast<std::size_t>(w) * h * desired_channels);
     stbi_image_free(pixels);
 
     return img;
