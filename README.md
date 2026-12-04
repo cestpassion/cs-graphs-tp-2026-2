@@ -1,8 +1,10 @@
 # Segmentação de Imagens por Particionamento de Grafos
 
+[![CI](https://github.com/cestpassion/cs-graphs-tp-2026-2/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/cestpassion/cs-graphs-tp-2026-2/actions/workflows/ci.yml)
+
 Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
-> **Situação:** repositório em montagem. O código ainda não existe; o trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco *Entrega TP 2026/2*. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
+> **Situação:** repositório em montagem. O código ainda não existe; o trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
 
 ## Sobre
 
@@ -21,7 +23,7 @@ O enunciado está em [`docs/enunciado-tp-2026-2.pdf`](docs/enunciado-tp-2026-2.p
 - [ ] Implementar em **C++** a segmentação por:
   - [ ] **(a)** Árvore Geradora Mínima, segundo Felzenszwalb e Huttenlocher;
   - [ ] **(b)** Árvore Geradora Mínima hierárquica, segundo Cousty, Najman, Kenmochi e Guimarães;
-  - [ ] **(c)** Caminho mínimo, pela *Image Foresting Transform* de Falcão, Stolfi e Lotufo.
+  - [ ] **(c)** Caminho mínimo, pela _Image Foresting Transform_ de Falcão, Stolfi e Lotufo.
 - [ ] Discutir como as **três** metodologias se correlacionam: semelhanças e diferenças.
 - [ ] **Mostrar**, com figuras e números, o comportamento em imagens **em níveis de cinza e coloridas**.
 - [ ] Responder: **se o grafo for direcionado, como fica a Árvore Geradora Mínima?**
@@ -38,7 +40,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 - tamanho mínimo de região;
 - imagens coloridas segmentadas canal a canal, com interseção dos resultados.
 
-**Cousty et al.** Para cada limiar λ, as *quasi-flat zones* são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ. Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida no **mapa de saliência**, que atribui a cada aresta o nível em que suas extremidades passam a pertencer à mesma região.
+**Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ. Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida no **mapa de saliência**, que atribui a cada aresta o nível em que suas extremidades passam a pertencer à mesma região.
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
 
@@ -72,25 +74,25 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 Valem para todo o código e são o que permite trabalhar em paralelo. Os contratos de cada módulo estão nas issues.
 
-| Tema | Regra |
-| --- | --- |
-| Linguagem | C++17, sem warnings com `-Wall -Wextra`, formatado pelo [`.clang-format`](.clang-format) |
-| Identificadores | Em português, sem acentos (`construirGrafo`, `ConjuntosDisjuntos`) |
-| Pixel → vértice | `indice = y * largura + x`, origem no canto superior esquerdo |
-| Imagens | Sempre 1 canal (cinza) ou 3 canais (RGB); o canal alfa é descartado na leitura |
-| Cinza | Luminância `0,299 R + 0,587 G + 0,114 B` |
-| Pesos | Na mesma escala [0, 255] nos dois modos: `\|p − q\|` em cinza e `‖p − q‖ / √3` em cor. Assim `k` e `λ` significam o mesmo em cinza e em cor |
-| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1` |
-| Entradas | Recebidas por `const&`; nenhuma função altera o que recebe |
-| Erros | Mensagem clara e código de saída diferente de 0 |
-| Testes | Um arquivo por módulo em `testes/`, executados por `make testes` e pelo CI |
+| Tema                   | Regra                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linguagem              | C++17, sem warnings com `-Wall -Wextra`, formatado pelo [`.clang-format`](.clang-format)                                                    |
+| Identificadores        | Em português, sem acentos (`construirGrafo`, `ConjuntosDisjuntos`)                                                                          |
+| Pixel → vértice        | `indice = y * largura + x`, origem no canto superior esquerdo                                                                               |
+| Imagens                | Sempre 1 canal (cinza) ou 3 canais (RGB); o canal alfa é descartado na leitura                                                              |
+| Cinza                  | Luminância `0,299 R + 0,587 G + 0,114 B`                                                                                                    |
+| Pesos                  | Na mesma escala [0, 255] nos dois modos: `\|p − q\|` em cinza e `‖p − q‖ / √3` em cor. Assim `k` e `λ` significam o mesmo em cinza e em cor |
+| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1`                                                                                 |
+| Entradas               | Recebidas por `const&`; nenhuma função altera o que recebe                                                                                  |
+| Erros                  | Mensagem clara e código de saída diferente de 0                                                                                             |
+| Testes                 | Um arquivo por módulo em `testes/`, executados por `make testes` e pelo CI                                                                  |
 
 ## Ambiente
 
 - Compilador C++17: **GCC ≥ 9** ou Clang ≥ 10.
   - Windows: MinGW-w64 recente, via [MSYS2](https://www.msys2.org/) ou [WinLibs](https://winlibs.com/). Versões antigas do MinGW (GCC 6.x) não suportam C++17 completo.
 - `make` (no Windows, `mingw32-make`).
-- LaTeX com **XeLaTeX**, porque o modelo JBCS usa `fontspec`. No Overleaf: *Menu → Compiler → XeLaTeX*.
+- LaTeX com **XeLaTeX**, porque o modelo JBCS usa `fontspec`. No Overleaf: _Menu → Compiler → XeLaTeX_.
 
 ## Uso previsto
 
@@ -104,37 +106,37 @@ make experimentos       # regenera resultados/ a partir de dados/
 ./build/grafoseg <método> <imagem> [opções]
 ```
 
-| Método | Opções específicas (padrão) |
-| --- | --- |
-| `fh` | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`) |
-| `cousty` | `--lambdas 10,20,40,80` |
-| `ift` | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3` |
-| `arborescencia` | `--lambda 30`, `--alfa 1.0` |
-| `copia` | nenhuma (só lê e grava; serve para testar a E/S) |
+| Método          | Opções específicas (padrão)                                                         |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`) |
+| `cousty`        | `--lambdas 10,20,40,80`                                                             |
+| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`                           |
+| `arborescencia` | `--lambda 30`, `--alfa 1.0`                                                         |
+| `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                    |
 
 Opções comuns:
 
-| Opção | Efeito (padrão) |
-| --- | --- |
-| `--modo cinza\|cor` | Segmentar em cinza ou em cor (`cor`) |
-| `--vizinhanca 4\|8` | Vizinhança do grafo (`8`) |
-| `--saida <pasta>` | Pasta base das saídas (`saida`) |
-| `--mediana` | Filtro de mediana 3×3 antes de segmentar, como experimento adicional |
-| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução |
-| `--ajuda` | Mostra a ajuda |
+| Opção                      | Efeito (padrão)                                                      |
+| -------------------------- | -------------------------------------------------------------------- |
+| `--modo cinza\|cor`        | Segmentar em cinza ou em cor (`cor`)                                 |
+| `--vizinhanca 4\|8`        | Vizinhança do grafo (`8`)                                            |
+| `--saida <pasta>`          | Pasta base das saídas (`saida`)                                      |
+| `--mediana`                | Filtro de mediana 3×3 antes de segmentar, como experimento adicional |
+| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução                    |
+| `--ajuda`                  | Mostra a ajuda                                                       |
 
 ## Resultados
 
 Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40_contornos.png`.
 
-| `<tipo>` | Conteúdo |
-| --- | --- |
-| `regioes` | Uma cor arbitrária (e reprodutível) por região |
-| `media` | Cada região pintada com a sua cor média |
+| `<tipo>`    | Conteúdo                                         |
+| ----------- | ------------------------------------------------ |
+| `regioes`   | Uma cor arbitrária (e reprodutível) por região   |
+| `media`     | Cada região pintada com a sua cor média          |
 | `contornos` | Fronteiras entre regiões sobre a imagem original |
-| `saliencia` | Mapa de saliência (Cousty) |
-| `custo` | Mapa de custos (IFT) |
-| `sementes` | Sementes desenhadas sobre a imagem (IFT) |
+| `saliencia` | Mapa de saliência (Cousty)                       |
+| `custo`     | Mapa de custos (IFT)                             |
+| `sementes`  | Sementes desenhadas sobre a imagem (IFT)         |
 
 A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **somente** por `make experimentos`, para que tudo o que o relatório mostra possa ser reproduzido.
 
@@ -143,16 +145,19 @@ A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **so
 Conferido em todo PR (pelo [template](.github/pull_request_template.md)) e novamente na entrega.
 
 **Código**
+
 - [ ] Compila sem warnings, `make testes` passa e o CI está verde.
 - [ ] Contratos respeitados: `const&`, `Rotulos` contíguos, saídas gravadas pelo caminho padrão e sem canal alfa, código de saída ≠ 0 em erro.
 - [ ] Sem código morto nem saídas de depuração.
 
 **Correção**
+
 - [ ] Cada método segue o artigo; variações entram como opção extra e são comparadas.
 - [ ] Definições conferidas no artigo original.
 - [ ] Testes verificam propriedades dos métodos.
 
 **Texto**
+
 - [ ] Toda afirmação sobre resultados remete a uma figura ou tabela e confere com `resultados/metricas.csv`.
 - [ ] Legendas trazem os parâmetros, o modo (cinza/cor) e o número de regiões.
 - [ ] Texto inteiro em português e sem listagens de código.
@@ -162,20 +167,20 @@ Conferido em todo PR (pelo [template](.github/pull_request_template.md)) e novam
 
 Detalhes no marco [**Entrega TP 2026/2**](https://github.com/cestpassion/cs-graphs-tp-2026-2/milestones).
 
-| Fase | Período | Issues |
-| --- | --- | --- |
-| Base | 03/12 → 04/12 | #1 Setup, CLI e CI · #2 Grafo da imagem · #3 Estruturas de dados e MST |
-| Métodos | 04/12 → 05/12 | #4 Felzenszwalb-Huttenlocher · #5 Cousty et al. · #6 IFT · #7 Grafo direcionado · #8 Filtros, visualizações e métricas |
-| Experimentos | 03/12 → 06/12 | #9 Cinza × cor e resultados |
-| Relatório | 04/12 → 06/12 | #10 Estrutura, revisão e contribuições · #11 Correlação entre os métodos |
-| Entrega | 06/12 → 07/12 | #12 Revisão final, envio e entrevistas |
+| Fase         | Período       | Issues                                                                                                                 |
+| ------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Base         | 03/12 → 04/12 | #1 Setup, CLI e CI · #2 Grafo da imagem · #3 Estruturas de dados e MST                                                 |
+| Métodos      | 04/12 → 05/12 | #4 Felzenszwalb-Huttenlocher · #5 Cousty et al. · #6 IFT · #7 Grafo direcionado · #8 Filtros, visualizações e métricas |
+| Experimentos | 03/12 → 06/12 | #9 Cinza × cor e resultados                                                                                            |
+| Relatório    | 04/12 → 06/12 | #10 Estrutura, revisão e contribuições · #11 Correlação entre os métodos                                               |
+| Entrega      | 06/12 → 07/12 | #12 Revisão final, envio e entrevistas                                                                                 |
 
 Cada issue de método inclui a escrita da subseção correspondente do relatório. Todo integrante é responsável por pelo menos uma issue.
 
 ## Como contribuir
 
 1. Pegue a sua issue e crie a branch `feature/<nº>-<assunto>` a partir de `develop`.
-2. Faça commits pequenos no padrão *Conventional Commits* (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`).
+2. Faça commits pequenos no padrão _Conventional Commits_ (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`).
 3. Abra o PR para `develop` preenchendo o template, com `Closes #<nº>`. Ele só entra com o CI verde e a revisão de um colega. Depois do merge, feche a issue à mão: o GitHub só fecha issues sozinho em PRs para a `main`.
 4. Integre pelo menos uma vez por dia.
 
@@ -185,15 +190,15 @@ Cada issue de método inclui a escrita da subseção correspondente do relatóri
 
 Artigos em [`docs/artigos/`](docs/artigos/):
 
-- P. F. Felzenszwalb e D. P. Huttenlocher. *Efficient graph-based image segmentation*. International Journal of Computer Vision 59(2):167–181, 2004.
-- J. Cousty, L. Najman, Y. Kenmochi e S. J. F. Guimarães. *Hierarchical segmentations with graphs: quasi-flat zones, minimum spanning trees, and saliency maps*. Journal of Mathematical Imaging and Vision 60(4):479–502, 2018.
-- A. X. Falcão, J. Stolfi e R. A. Lotufo. *The image foresting transform: theory, algorithms, and applications*. IEEE Transactions on Pattern Analysis and Machine Intelligence 26(1):19–29, 2004.
+- P. F. Felzenszwalb e D. P. Huttenlocher. _Efficient graph-based image segmentation_. International Journal of Computer Vision 59(2):167–181, 2004.
+- J. Cousty, L. Najman, Y. Kenmochi e S. J. F. Guimarães. _Hierarchical segmentations with graphs: quasi-flat zones, minimum spanning trees, and saliency maps_. Journal of Mathematical Imaging and Vision 60(4):479–502, 2018.
+- A. X. Falcão, J. Stolfi e R. A. Lotufo. _The image foresting transform: theory, algorithms, and applications_. IEEE Transactions on Pattern Analysis and Machine Intelligence 26(1):19–29, 2004.
 
 Grafos direcionados:
 
-- Y. J. Chu e T. H. Liu. *On the shortest arborescence of a directed graph*. Scientia Sinica 14, 1965.
-- J. Edmonds. *Optimum branchings*. Journal of Research of the National Bureau of Standards 71B, 1967.
-- R. E. Tarjan. *Finding optimum branchings*. Networks 7(1), 1977.
+- Y. J. Chu e T. H. Liu. _On the shortest arborescence of a directed graph_. Scientia Sinica 14, 1965.
+- J. Edmonds. _Optimum branchings_. Journal of Research of the National Bureau of Standards 71B, 1967.
+- R. E. Tarjan. _Finding optimum branchings_. Networks 7(1), 1977.
 
 ## Equipe
 
