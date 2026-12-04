@@ -23,6 +23,7 @@ endif
 FONTES := src/imagem/Imagem.cpp
 FONTES += $(wildcard src/app/Opcoes.cpp)
 FONTES += src/grafo/GrafoImagem.cpp
+FONTES += src/segmentacao/Cousty.cpp
 
 # Arquivos de teste
 TESTES := testes/teste_imagem.cpp
