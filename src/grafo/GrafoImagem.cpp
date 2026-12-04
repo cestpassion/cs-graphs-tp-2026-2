@@ -101,3 +101,25 @@ GrafoImagem construirGrafo(const Imagem& img, Vizinhanca viz) {
     return gerarArestas(img.largura, img.altura, viz,
                         [d](int a, int b) { return pesoCor(d + 3 * a, d + 3 * b); });
 }
+
+// Representação por listas de adjacências (Cormen, seção 22.1): cada aresta {a, b}
+// aparece em Adj[a] e em Adj[b], logo a soma dos graus é 2·|E|. Os graus são contados
+// antes para reservar cada lista uma única vez, e o custo total fica em O(V + E).
+ListaAdjacencia listaAdjacencia(const GrafoImagem& g) {
+    const int n = g.numVertices();
+    std::vector<int> grau(n, 0);
+    for (const Aresta& e : g.arestas) {
+        ++grau[e.a];
+        ++grau[e.b];
+    }
+
+    ListaAdjacencia adj(n);
+    for (int v = 0; v < n; ++v) {
+        adj[v].reserve(grau[v]);
+    }
+    for (const Aresta& e : g.arestas) {
+        adj[e.a].push_back({e.b, e.peso});
+        adj[e.b].push_back({e.a, e.peso});
+    }
+    return adj;
+}
