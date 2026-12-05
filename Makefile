@@ -23,11 +23,15 @@ endif
 FONTES := src/imagem/Imagem.cpp
 FONTES += $(wildcard src/app/Opcoes.cpp)
 FONTES += src/grafo/GrafoImagem.cpp
+FONTES += src/grafo/ConjuntosDisjuntos.cpp
+FONTES += src/grafo/FilaPrioridade.cpp
+FONTES += src/grafo/Kruskal.cpp
 FONTES += src/segmentacao/Cousty.cpp
 
 # Arquivos de teste
 TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
+TESTES += testes/teste_estruturas.cpp
 TESTES += testes/teste_cousty.cpp
 
 # Arquivos de cabeçalho
@@ -46,11 +50,11 @@ $(BUILD):
 
 # Gera executável principal
 $(BUILD)/grafoseg$(EXE): src/app/main.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
 
 # Compila os testes
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
 
 # Executa todos os testes
 testes: $(ALVOS_TESTES)
