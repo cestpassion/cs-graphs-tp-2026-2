@@ -23,10 +23,14 @@ endif
 FONTES := src/imagem/Imagem.cpp
 FONTES += $(wildcard src/app/Opcoes.cpp)
 FONTES += src/grafo/GrafoImagem.cpp
+FONTES += src/grafo/ConjuntosDisjuntos.cpp
+FONTES += src/grafo/FilaPrioridade.cpp
+FONTES += src/grafo/Kruskal.cpp
 
 # Arquivos de teste
 TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
+TESTES += testes/teste_estruturas.cpp
 
 # Arquivos de cabeçalho
 CABECALHOS := $(wildcard src/*/*.hpp testes/*.hpp stb/*.h)
