@@ -22,9 +22,11 @@ endif
 # Arquivos fonte compartilhados
 FONTES := src/imagem/Imagem.cpp
 FONTES += $(wildcard src/app/Opcoes.cpp)
+FONTES += src/grafo/GrafoImagem.cpp
 
 # Arquivos de teste
 TESTES := testes/teste_imagem.cpp
+TESTES += testes/teste_grafo.cpp
 
 # Arquivos de cabeçalho
 CABECALHOS := $(wildcard src/*/*.hpp testes/*.hpp stb/*.h)

@@ -1,0 +1,29 @@
+% Seção 2 do relatório (issue #2). Incluída em main.tex por \input{secoes/modelagem}.
+% Orçamento: 0,3 página.
+\section{Modelagem em grafos}
+\label{sec:modelagem}
+
+Uma imagem de largura $L$ e altura $A$ é representada por um grafo simples, não direcionado
+e ponderado $G = (V, E, w)$, isto é, sem laços nem arestas múltiplas~\cite{west2001}. Cada
+pixel $(x, y)$ é um vértice, numerado por $y \cdot L + x$, de modo que $|V| = L \cdot A$. Dois
+pixels são ligados por uma aresta quando são vizinhos: na vizinhança~4, os vizinhos
+horizontais e verticais; na vizinhança~8, também os diagonais. Gerando, para cada pixel,
+apenas as arestas para a direita, para baixo e para as duas diagonais de baixo, cada par
+aparece uma única vez e nenhuma aresta sai da imagem, o que dá
+$|E| = (L-1)A + L(A-1)$ na vizinhança~4 e mais $2(L-1)(A-1)$ arestas diagonais na
+vizinhança~8. % TODO (#9): confirmar a vizinhança usada nos experimentos.
+Nos experimentos usamos a vizinhança~8, em que $|E| < 4|V|$: o grafo é esparso, e por isso
+é armazenado como lista de arestas e, para a IFT, como listas de adjacências, que ocupam
+espaço $\Theta(V + E)$ e são a representação indicada para grafos
+esparsos~\cite[Seção~22.1]{cormen2012}.
+
+O peso $w(p, q)$ mede a dissimilaridade entre os pixels $p$ e $q$. Em níveis de cinza,
+$w(p, q) = |I(p) - I(q)|$, em que $I$ é a luminância $0{,}299R + 0{,}587G + 0{,}114B$. Em
+cor, $w(p, q) = \lVert I(p) - I(q) \rVert_2 / \sqrt{3}$, com $I(p) \in \{0, \dots, 255\}^3$.
+Como a maior distância entre duas cores RGB é a de preto a branco, $255\sqrt{3}$, a divisão
+por $\sqrt{3}$ coloca os dois pesos no mesmo intervalo $[0, 255]$, e um mesmo parâmetro, como
+o $k$ de Felzenszwalb e Huttenlocher ou o limiar $\lambda$ de Cousty et al., tem o mesmo
+significado nos dois modos. Assim, a primeira resposta à comparação entre cinza e cor já está
+na modelagem: \emph{o grafo é o mesmo, e só a função de peso muda}. Uma consequência direta é
+que pixels de cores distintas e mesma luminância (isoluminantes) são ligados por arestas de
+peso nulo em cinza, mas não em cor, e por isso só podem ser separados no modo colorido.
