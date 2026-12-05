@@ -7,43 +7,9 @@
 #include <numeric>
 #include <utility>
 
+#include "grafo/ConjuntosDisjuntos.hpp"
+
 namespace {
-
-// Conjuntos disjuntos mínimos, com compressão de caminho e união por tamanho.
-// TODO(#3): trocar pela classe ConjuntosDisjuntos quando a #3 entrar na develop.
-class UniaoBusca {
-public:
-    explicit UniaoBusca(int n) : pai_(n), tamanho_(n, 1) {
-        std::iota(pai_.begin(), pai_.end(), 0);
-    }
-
-    int raiz(int x) {
-        int r = x;
-        while (pai_[r] != r) {
-            r = pai_[r];
-        }
-        while (pai_[x] != r) {
-            const int prox = pai_[x];
-            pai_[x] = r;
-            x = prox;
-        }
-        return r;
-    }
-
-    // Supõe raízes distintas; devolve a raiz resultante.
-    int unirRaizes(int a, int b) {
-        if (tamanho_[a] < tamanho_[b]) {
-            std::swap(a, b);
-        }
-        pai_[b] = a;
-        tamanho_[a] += tamanho_[b];
-        return a;
-    }
-
-private:
-    std::vector<int> pai_;
-    std::vector<int> tamanho_;
-};
 
 // Arestas da MST em ordem não decrescente de peso. O Kruskal já as entrega assim, mas a
 // ordenação estável garante a propriedade da qual a árvore de partições depende.
@@ -124,7 +90,7 @@ ArvoreParticoes arvoreDeParticoes(const ArvoreGeradora& mst) {
     t.pai.reserve(2 * n - 1);
     t.altitude.reserve(2 * n - 1);
 
-    UniaoBusca conjuntos(n);
+    ConjuntosDisjuntos conjuntos(n);
     std::vector<int> no(n);  // no[r] = nó da árvore que representa o conjunto de raiz r
     std::iota(no.begin(), no.end(), 0);
 
@@ -139,20 +105,20 @@ ArvoreParticoes arvoreDeParticoes(const ArvoreGeradora& mst) {
         t.altitude.push_back(e.peso);
         t.pai[no[ra]] = novo;
         t.pai[no[rb]] = novo;
-        no[conjuntos.unirRaizes(ra, rb)] = novo;
+        no[conjuntos.unir(ra, rb)] = novo;
     }
     return t;
 }
 
 Rotulos zonasQuasePlanas(const ArvoreGeradora& mst, double lambda) {
     const int n = mst.largura * mst.altura;
-    UniaoBusca conjuntos(n);
+    ConjuntosDisjuntos conjuntos(n);
     for (const Aresta& e : mst.arestas) {
         if (e.peso <= lambda) {
             const int ra = conjuntos.raiz(e.a);
             const int rb = conjuntos.raiz(e.b);
             if (ra != rb) {
-                conjuntos.unirRaizes(ra, rb);
+                conjuntos.unir(ra, rb);
             }
         }
     }

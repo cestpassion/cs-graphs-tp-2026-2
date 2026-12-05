@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numeric>
 #include <queue>
 #include <random>
 #include <vector>
@@ -10,34 +9,6 @@
 #include "verifica.hpp"
 
 namespace {
-
-// Kruskal de referência, só para os testes.
-// TODO(#3): usar kruskal() da #3 quando ela entrar na develop.
-ArvoreGeradora mstDeTeste(const GrafoImagem& g) {
-    std::vector<Aresta> arestas = g.arestas;
-    std::stable_sort(arestas.begin(), arestas.end(),
-                     [](const Aresta& e, const Aresta& f) { return e.peso < f.peso; });
-    std::vector<int> pai(g.numVertices());
-    std::iota(pai.begin(), pai.end(), 0);
-    auto raiz = [&pai](int x) {
-        while (pai[x] != x) {
-            x = pai[x] = pai[pai[x]];
-        }
-        return x;
-    };
-    ArvoreGeradora mst;
-    mst.largura = g.largura;
-    mst.altura = g.altura;
-    for (const Aresta& e : arestas) {
-        const int ra = raiz(e.a), rb = raiz(e.b);
-        if (ra != rb) {
-            pai[ra] = rb;
-            mst.arestas.push_back(e);
-            mst.pesoTotal += e.peso;
-        }
-    }
-    return mst;
-}
 
 // Componentes do grafo COMPLETO restrito a w ≤ λ, por BFS e sem usar a MST.
 // Rótulos na ordem de primeira aparição, como zonasQuasePlanas.
@@ -78,7 +49,7 @@ void testeExemploAMao() {
     // Linha 0 —1— 1 —5— 2
     const GrafoImagem g = construirGrafo(3, 1, Vizinhanca::Quatro,
                                          [](int a, int) { return a == 0 ? 1.0 : 5.0; });
-    const ArvoreGeradora mst = mstDeTeste(g);
+    const ArvoreGeradora mst = kruskal(g);
     const ArvoreParticoes t = arvoreDeParticoes(mst);
 
     VERIFICA(t.pai == (std::vector<int>{3, 3, 4, 4, -1}));
@@ -108,7 +79,7 @@ void testeSaliencaMenorQueOPeso() {
         if (a == 2 && b == 3) return 3.0;
         return 9.0;  // {0, 2}
     });
-    const std::vector<double> sal = mapaSaliencia(g, arvoreDeParticoes(mstDeTeste(g)));
+    const std::vector<double> sal = mapaSaliencia(g, arvoreDeParticoes(kruskal(g)));
     for (std::size_t i = 0; i < g.arestas.size(); ++i) {
         const Aresta& e = g.arestas[i];
         VERIFICA_PERTO(sal[i], (e.a == 0 && e.b == 2) ? 3.0 : e.peso, 0.0);
@@ -117,7 +88,7 @@ void testeSaliencaMenorQueOPeso() {
 
 void testeImagemUnitaria() {
     const GrafoImagem g = construirGrafo(1, 1, Vizinhanca::Oito, [](int, int) { return 0.0; });
-    const ArvoreGeradora mst = mstDeTeste(g);
+    const ArvoreGeradora mst = kruskal(g);
     const ArvoreParticoes t = arvoreDeParticoes(mst);
     VERIFICA(t.pai == (std::vector<int>{-1}));
     VERIFICA(zonasQuasePlanas(mst, 10) == (Rotulos{0}));
@@ -130,7 +101,7 @@ void testePropriedadesAleatorias() {
         for (Vizinhanca viz : {Vizinhanca::Quatro, Vizinhanca::Oito}) {
             const GrafoImagem g = grafoAleatorio(5 + semente % 3, 4 + semente % 2, viz, semente);
             const int n = g.numVertices();
-            const ArvoreGeradora mst = mstDeTeste(g);
+            const ArvoreGeradora mst = kruskal(g);
             const ArvoreParticoes t = arvoreDeParticoes(mst);
 
             // Árvore de partições: 2n − 1 nós, uma única raiz, altitude não decresce.
