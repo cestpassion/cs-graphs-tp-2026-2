@@ -27,6 +27,7 @@ FONTES += src/grafo/ConjuntosDisjuntos.cpp
 FONTES += src/grafo/FilaPrioridade.cpp
 FONTES += src/grafo/Kruskal.cpp
 FONTES += src/segmentacao/Cousty.cpp
+FONTES += src/app/AppCousty.cpp
 
 # Arquivos de teste
 TESTES := testes/teste_imagem.cpp
