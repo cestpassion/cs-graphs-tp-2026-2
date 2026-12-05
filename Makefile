@@ -48,11 +48,11 @@ $(BUILD):
 
 # Gera executável principal
 $(BUILD)/grafoseg$(EXE): src/app/main.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
 
 # Compila os testes
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
 
 # Executa todos os testes
 testes: $(ALVOS_TESTES)
