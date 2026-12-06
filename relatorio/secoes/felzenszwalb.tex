@@ -1,0 +1,39 @@
+% Subseção do método (a) do relatório (issue #4). Incluída em main.tex por \input{secoes/felzenszwalb}.
+% Orçamento: 0,3 página. Referência a acrescentar em referencias.bib (#10): felzenszwalb2004.
+\subsection{Felzenszwalb e Huttenlocher}
+\label{sec:fh}
+
+O método de Felzenszwalb e Huttenlocher~\cite{felzenszwalb2004} decide se há fronteira entre
+dois componentes $C_1$ e $C_2$ comparando a diferença \emph{entre} eles,
+$\mathrm{Dif}(C_1, C_2)$, o menor peso de aresta que os liga, com a variação \emph{dentro} de
+cada um, $\mathrm{Int}(C)$, o maior peso da árvore geradora mínima de $C$. Há fronteira quando
+$\mathrm{Dif}(C_1, C_2) > \mathrm{MInt}(C_1, C_2) = \min\left(\mathrm{Int}(C_1) + \tau(C_1),\,
+\mathrm{Int}(C_2) + \tau(C_2)\right)$, com $\tau(C) = k / |C|$. Como um componente unitário tem
+$\mathrm{Int}(C) = 0$, a tolerância $\tau$ exige evidência mais forte para separar componentes
+pequenos, e $k$ funciona como uma escala de observação: valores maiores favorecem regiões
+maiores, sem impor um tamanho mínimo~\cite{felzenszwalb2004}.
+
+O algoritmo percorre as arestas em ordem não decrescente de peso e une os componentes das
+extremidades sempre que o predicado não indica fronteira. É o laço do algoritmo de Kruskal com
+um teste a mais, e por isso toda aresta usada numa união pertence à árvore geradora mínima: o
+resultado é essa árvore com arestas removidas por um critério \emph{local e adaptativo}, que
+depende de $\mathrm{Int}$ e do tamanho de cada componente, e não por um limiar global. Com
+conjuntos disjuntos, $\mathrm{Int}(C)$ é mantido em tempo constante por união, pois, na ordem
+crescente, a aresta que causa a união é a mais pesada da nova árvore; o custo total é
+$O(m \log m)$, dominado pela ordenação.
+
+Seguindo o artigo, a imagem é suavizada por uma gaussiana com $\sigma = 0{,}8$ antes do cálculo
+dos pesos e, em cor, o algoritmo roda uma vez por canal R, G e B: dois pixels vizinhos ficam na
+mesma região somente se estão juntos nas três segmentações~\cite{felzenszwalb2004}. Como
+variação, a estratégia \texttt{rgb} roda uma única vez com o peso de cor da
+Seção~\ref{sec:modelagem}. Por fim, uma nova passada pelas arestas ordenadas une componentes com
+menos de \texttt{tam-min} pixels, o que também é refeito após a interseção dos canais, que pode
+criar regiões pequenas.
+% TODO (#9): parâmetros usados nos experimentos (k, tam-min, vizinhança), com legenda.
+
+% TODO (#9): substituir pelos números de resultados/metricas.csv. Observações a confirmar:
+% (i) a interseção dos canais produz bem mais regiões que rgb e que cinza com o mesmo k
+% (coffee, k = 300: canais > rgb > cinza nos testes da issue #4);
+% (ii) na imagem isoluminante, cinza dá 1 região e rgb ou canais separam as metades; com
+% σ = 0,8 a borda nítida vira uma rampa de poucas colunas que sobrevivem como faixas
+% estreitas, as "regiões de fronteira" descritas no artigo (Seção 5); com σ = 0 são 2 regiões.

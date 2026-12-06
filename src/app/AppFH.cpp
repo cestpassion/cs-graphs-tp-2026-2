@@ -1,0 +1,112 @@
+#include "app/AppFH.hpp"
+
+#include <chrono>
+#include <filesystem>
+#include <iomanip>
+#include <iostream>
+#include <locale>
+#include <sstream>
+#include <string>
+
+#include "app/Saidas.hpp"
+#include "grafo/GrafoImagem.hpp"
+#include "imagem/Filtros.hpp"
+#include "imagem/Visualizacao.hpp"
+#include "segmentacao/Felzenszwalb.hpp"
+
+namespace {
+
+using Relogio = std::chrono::steady_clock;
+
+double msDesde(Relogio::time_point inicio) {
+    return std::chrono::duration<double, std::milli>(Relogio::now() - inicio).count();
+}
+
+// Parâmetros no nome dos arquivos, com ponto decimal independente do locale, por exemplo
+// "k300_tam20_sigma0.8_canais". A estratégia de cor só aparece no modo cor.
+std::string textoParametros(const Opcoes& op) {
+    std::ostringstream s;
+    s.imbue(std::locale::classic());
+    s << "k" << op.k << "_tam" << op.tamMin << "_sigma" << op.sigma;
+    if (op.modo == "cor") {
+        s << "_" << op.estrategiaCor;
+    }
+    if (op.mediana) {
+        s << "_mediana";
+    }
+    return s.str();
+}
+
+}  // namespace
+
+int executarFH(const Opcoes& op, const Imagem& img, double msLeitura) {
+    const std::string nome = std::filesystem::path(op.imagem).stem().string();
+    const std::string parametros = textoParametros(op);
+    const bool cinza = op.modo == "cinza";
+
+    ParametrosFH p;
+    p.k = op.k;
+    p.tamanhoMinimo = op.tamMin;
+    p.sigma = op.sigma;
+    p.cor = op.estrategiaCor == "rgb" ? EstrategiaCor::Rgb : EstrategiaCor::Canais;
+    const Vizinhanca viz = op.vizinhanca == 4 ? Vizinhanca::Quatro : Vizinhanca::Oito;
+
+    // A mediana é um experimento adicional, aplicado antes da gaussiana do método.
+    auto inicio = Relogio::now();
+    const Imagem entrada = op.mediana ? filtroMediana3x3(img) : img;
+    const double msMediana = msDesde(inicio);
+
+    TemposFH t;
+    const Rotulos r = segmentarFH(entrada, viz, p, &t);
+    const int regioes = contarRegioes(r);
+
+    // As visualizações usam a imagem lida, sem filtros.
+    inicio = Relogio::now();
+    const struct {
+        const char* tipo;
+        Imagem imagem;
+    } saidas[] = {
+        {"regioes", coresAleatorias(r, img.largura, img.altura)},
+        {"media", corMedia(r, img)},
+        {"contornos", contornos(r, img)},
+    };
+    for (const auto& s : saidas) {
+        const std::string caminho = caminhoSaida(op.saida, nome, "fh", cinza, parametros, s.tipo);
+        if (!s.imagem.salvar(caminho)) {
+            std::cerr << "Erro ao salvar imagem: " << caminho << "\n";
+            return 1;
+        }
+    }
+    const double msSaida = msDesde(inicio);
+
+    std::cout << std::fixed << std::setprecision(3);
+    std::cout << "Imagem " << nome << " (" << img.largura << "x" << img.altura << ", modo "
+              << op.modo << ", vizinhanca " << op.vizinhanca << "): " << parametros << "\n";
+    std::cout << "Regioes: " << regioes << " | segmentacao: " << t.msSegmentacao
+              << " ms | grafo: " << t.msGrafo << " ms | preproc: " << msMediana + t.msPreproc
+              << " ms\n";
+    std::cout << "Saidas em: "
+              << std::filesystem::path(caminhoSaida(op.saida, nome, "fh", cinza, parametros, "x"))
+                     .parent_path()
+                     .generic_string()
+              << "\n";
+
+    if (!op.metricas.empty()) {
+        Medicao m;
+        m.imagem = nome;
+        m.metodo = "fh";
+        m.modo = op.modo;
+        m.parametros = parametros;
+        m.largura = img.largura;
+        m.altura = img.altura;
+        m.vizinhanca = op.vizinhanca;
+        m.regioes = regioes;
+        m.msLeitura = msLeitura;
+        m.msPreproc = msMediana + t.msPreproc;
+        m.msGrafo = t.msGrafo;
+        m.msSegmentacao = t.msSegmentacao;
+        m.msSaida = msSaida;
+        registrarMedicao(op.metricas, m);
+    }
+    return 0;
+}

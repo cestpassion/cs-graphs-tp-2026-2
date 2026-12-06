@@ -1,6 +1,8 @@
+#include "app/AppFH.hpp"
 #include "app/Opcoes.hpp"
 #include "imagem/Imagem.hpp"
 
+#include <chrono>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -23,6 +25,7 @@ int main(int argc, char* argv[]) {
         }
 
         // carrega a imagem
+        const auto inicioLeitura = std::chrono::steady_clock::now();
         auto img = Imagem::carregar(op->imagem);
 
         if (!img) {
@@ -34,6 +37,9 @@ int main(int argc, char* argv[]) {
         if (op->modo == "cinza") {
             img = img->emCinza();
         }
+        const double msLeitura = std::chrono::duration<double, std::milli>(
+                                     std::chrono::steady_clock::now() - inicioLeitura)
+                                     .count();
 
         // metodo copia
         if (op->metodo == "copia") {
@@ -58,6 +64,11 @@ int main(int argc, char* argv[]) {
 
             std::cout << "Imagem salva em: " << destino.string() << "\n";
             return 0;
+        }
+
+        // segmentacao de Felzenszwalb e Huttenlocher
+        if (op->metodo == "fh") {
+            return executarFH(*op, *img, msLeitura);
         }
 
         // metodos ainda nao implementados
