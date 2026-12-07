@@ -98,7 +98,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh` e `cousty`; `ift` e `arborescencia` ainda terminam com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh`.
+> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty` e `ift`; `arborescencia` ainda termina com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh` e `ift`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -131,7 +131,7 @@ Opções comuns:
 
 Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40-v8_contornos.png` ou `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra.
 
-As saídas da IFT incluem `-fmax` ou `-fsum` nos parâmetros do nome, permitindo guardar separadamente as duas funções de custo com a mesma imagem e as mesmas sementes.
+Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), por exemplo `resultados/flor/ift/cinza/flor-v8-fmax_custo.png` ou `resultados/flor/ift/cor/grade3x3-v8-fsum_regioes.png`.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |

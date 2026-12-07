@@ -1,7 +1,7 @@
 #include "app/AppIFT.hpp"
 
+#include <algorithm>
 #include <chrono>
-#include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <iomanip>
@@ -23,41 +23,27 @@ double msDesde(Relogio::time_point inicio) {
     return std::chrono::duration<double, std::milli>(Relogio::now() - inicio).count();
 }
 
-std::string identificadorCaminho(const std::string& caminho) {
-    const std::string normalizado =
-        std::filesystem::absolute(caminho).lexically_normal().generic_string();
-    std::uint64_t hash = 14695981039346656037ULL;
-    for (char caractere : normalizado) {
-        hash ^= static_cast<unsigned char>(caractere);
-        hash *= 1099511628211ULL;
-    }
-    return std::to_string(hash);
-}
-
 }  // namespace
 
 std::string textoParametrosIFT(const Opcoes& op) {
-    std::string texto =
-        op.sementes.empty()
-            ? "grade" + std::to_string(op.gradeY) + "x" + std::to_string(op.gradeX)
-            : std::filesystem::path(op.sementes).stem().string() + "-" +
-                  identificadorCaminho(op.sementes);
-    for (char& caractere : texto) {
-        if (caractere == '_') {
-            caractere = '-';
-        }
+    std::string texto;
+    if (op.sementes.empty()) {
+        texto = "grade" + std::to_string(op.gradeY) + "x" + std::to_string(op.gradeX);
+    } else {
+        // Só o nome do arquivo, sem a pasta: o mesmo CSV dá o mesmo nome em qualquer máquina.
+        texto = std::filesystem::path(op.sementes).stem().string();
+        std::replace(texto.begin(), texto.end(), '_', '-');
     }
     texto += "-v" + std::to_string(op.vizinhanca);
+    texto += op.custoIFT == "soma" ? "-fsum" : "-fmax";
     if (op.mediana) {
         texto += "-mediana";
     }
-    texto += op.custoIFT == "soma" ? "-fsum" : "-fmax";
     return texto;
 }
 
 int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao) {
     const std::string nome = std::filesystem::path(op.imagem).stem().string();
-    const std::string pastaImagem = nome + "_" + identificadorCaminho(op.imagem);
     const std::string parametros = textoParametrosIFT(op);
     const bool cinza = op.modo == "cinza";
     const FuncaoCustoIFT funcaoCusto =
@@ -106,7 +92,7 @@ int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double ms
     };
     for (const auto& s : saidas) {
         const std::string caminho =
-            caminhoSaida(op.saida, pastaImagem, "ift", cinza, parametros, s.tipo);
+            caminhoSaida(op.saida, nome, "ift", cinza, parametros, s.tipo);
         if (!s.imagem.salvar(caminho)) {
             std::cerr << "Erro ao salvar imagem: " << caminho << "\n";
             return 1;
@@ -122,7 +108,7 @@ int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double ms
               << " ms | preproc: " << msPreproc << " ms\n";
     std::cout << "Saidas em: "
               << std::filesystem::path(
-                     caminhoSaida(op.saida, pastaImagem, "ift", cinza, parametros, "x"))
+                     caminhoSaida(op.saida, nome, "ift", cinza, parametros, "x"))
                      .parent_path()
                      .generic_string()
               << "\n";

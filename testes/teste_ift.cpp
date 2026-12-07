@@ -11,6 +11,9 @@
 #include <utility>
 #include <vector>
 
+#include "app/AppIFT.hpp"
+#include "app/Opcoes.hpp"
+#include "app/Saidas.hpp"
 #include "grafo/GrafoImagem.hpp"
 #include "segmentacao/IFT.hpp"
 #include "verifica.hpp"
@@ -296,6 +299,33 @@ void testeSementesEmGrade() {
     }
 }
 
+void testeTextoParametrosIFT() {
+    Opcoes op;
+    op.metodo = "ift";
+    op.imagem = "dados/imagens/flor.png";
+    VERIFICA_IGUAL(textoParametrosIFT(op), std::string("grade3x3-v8-fmax"));
+    op.gradeY = 2;
+    op.gradeX = 5;
+    op.vizinhanca = 4;
+    op.custoIFT = "soma";
+    op.mediana = true;
+    VERIFICA_IGUAL(textoParametrosIFT(op), std::string("grade2x5-v4-fsum-mediana"));
+
+    // Com CSV: só o nome do arquivo, com "_" trocado por "-"; a pasta não entra no nome.
+    op = Opcoes{};
+    op.sementes = "dados/sementes/flor_objeto_fundo.csv";
+    VERIFICA_IGUAL(textoParametrosIFT(op), std::string("flor-objeto-fundo-v8-fmax"));
+    op.sementes = "/outra/pasta/flor_objeto_fundo.csv";
+    VERIFICA_IGUAL(textoParametrosIFT(op), std::string("flor-objeto-fundo-v8-fmax"));
+    op.custoIFT = "soma";
+    VERIFICA_IGUAL(textoParametrosIFT(op), std::string("flor-objeto-fundo-v8-fsum"));
+
+    // O texto passa pela validação de caminhoSaida e vai para <imagem>/ift/<modo>/.
+    op.imagem = "dados/imagens/flor.png";
+    VERIFICA_IGUAL(caminhoSaida("resultados", "flor", "ift", true, textoParametrosIFT(op), "custo"),
+                   std::string("resultados/flor/ift/cinza/flor-objeto-fundo-v8-fsum_custo.png"));
+}
+
 }  // namespace
 
 int main() {
@@ -307,5 +337,6 @@ int main() {
     testeSementesDuplicadas();
     testeLeituraCsv();
     testeSementesEmGrade();
+    testeTextoParametrosIFT();
     return resultadoVerifica();
 }

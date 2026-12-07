@@ -5,7 +5,12 @@
 #include "app/Opcoes.hpp"
 #include "imagem/Imagem.hpp"
 
-// Parâmetros da IFT no nome das saídas e na coluna "parametros" do CSV.
+// Parâmetros da IFT no nome das saídas e na coluna "parametros" do CSV, com os termos
+// separados por "-" (ver caminhoSaida): a origem das sementes, a vizinhança, a função de
+// custo ("fmax" ou "fsum") e, com --mediana, "-mediana". A origem é o nome do CSV sem pasta
+// nem extensão, com "_" trocado por "-" (dados/sementes/flor_1.csv → "flor-1-v8-fmax"), ou
+// a grade LxC ("grade3x3-v8-fmax"). Nada depende do caminho absoluto, então a mesma
+// execução gera os mesmos nomes em qualquer pasta ou máquina.
 std::string textoParametrosIFT(const Opcoes& op);
 
 // Executa grafoseg ift: lê as sementes (--sementes) ou as gera em grade (--grade), segmenta
