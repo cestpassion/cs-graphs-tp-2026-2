@@ -26,6 +26,19 @@ double lerReal(const std::string& texto) {
     throw std::runtime_error("Numero real invalido: " + texto);
 }
 
+// converte o valor de uma opcao em real decimal finito nao negativo, citando a opcao no
+// erro; recusa o hexadecimal que lerReal aceitaria (0x10 seria lido como 16)
+double lerRealDaOpcao(const std::string& opcao, const std::string& texto) {
+    try {
+        if (texto.find_first_of("xX") == std::string::npos) {
+            return lerReal(texto);
+        }
+    } catch (const std::runtime_error&) {
+    }
+    throw std::runtime_error("Valor invalido para " + opcao + ": " + texto +
+                             " (use um numero decimal >= 0, por exemplo 30 ou 0.5)");
+}
+
 // converte um texto em inteiro positivo
 int lerInteiro(const std::string& texto) {
     try {
@@ -241,12 +254,12 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
             // Arborescencia
             else if (opcao == "--lambda") {
                 exigirMetodo(op, "arborescencia", opcao);
-                op.lambda = lerReal(proximoValor());
+                op.lambda = lerRealDaOpcao(opcao, proximoValor());
             }
 
             else if (opcao == "--alfa") {
                 exigirMetodo(op, "arborescencia", opcao);
-                op.alfa = lerReal(proximoValor());
+                op.alfa = lerRealDaOpcao(opcao, proximoValor());
             }
 
             // Opcao desconhecida
@@ -284,14 +297,14 @@ void mostrarAjuda() {
                  "  fh             Felzenszwalb e Huttenlocher\n"
                  "  cousty         Segmentacao hierarquica\n"
                  "  ift            Image Foresting Transform\n"
-                 "  arborescencia  Grafo direcionado\n"
+                 "  arborescencia  Arborescencia geradora minima (grafo direcionado)\n"
                  "\n"
                  "Opcoes comuns:\n"
                  "  --modo cinza|cor       (padrao: cor)\n"
                  "  --vizinhanca 4|8       (padrao: 8)\n"
                  "  --saida <pasta>        (padrao: saida)\n"
-                 "  --mediana              (padrao: desativado)\n"
-                 "  --metricas <csv>       (padrao: nenhum)\n"
+                 "  --mediana              (padrao: desativado; nao vale no copia)\n"
+                 "  --metricas <csv>       (padrao: nenhum; nao vale no copia)\n"
                  "  --ajuda                Exibe esta ajuda\n"
                  "\n"
                  "Opcoes de fh:\n"
@@ -313,6 +326,7 @@ void mostrarAjuda() {
                  "  --custo max|soma       (padrao: max)\n"
                  "\n"
                  "Opcoes de arborescencia:\n"
-                 "  --lambda <real>        (padrao: 30)\n"
-                 "  --alfa <real>          (padrao: 1.0)\n";
+                 "  --lambda <real>        Custo do arco da raiz virtual (padrao: 30)\n"
+                 "  --alfa <real>          Peso da subida de intensidade, 0 = simetrico\n"
+                 "                         (padrao: 1.0)\n";
 }

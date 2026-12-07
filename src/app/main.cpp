@@ -1,3 +1,4 @@
+#include "app/AppArborescencia.hpp"
 #include "app/AppCousty.hpp"
 #include "app/AppFH.hpp"
 #include "app/AppIFT.hpp"
@@ -87,6 +88,11 @@ int main(int argc, char* argv[]) {
         // segmentacao por caminho minimo (Image Foresting Transform)
         if (op->metodo == "ift") {
             return executarIFT(*op, *img, msLeitura, msConversao);
+        }
+
+        // segmentacao pela arborescencia geradora minima do grafo direcionado
+        if (op->metodo == "arborescencia") {
+            return executarArborescencia(*op, *img, msLeitura, msConversao);
         }
 
         // metodos ainda nao implementados
