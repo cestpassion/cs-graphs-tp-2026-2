@@ -107,6 +107,8 @@ Rotulos segmentarFH(const Imagem& img, Vizinhanca viz, const ParametrosFH& p, Te
     }
     TemposFH t;
 
+    // A imagem suavizada é arredondada para 8 bits antes dos pesos; a implementação dos
+    // autores usa float (ver suavizacaoGaussiana).
     auto inicio = Relogio::now();
     const Imagem suave = suavizacaoGaussiana(img, p.sigma);
     t.msPreproc = msDesde(inicio);

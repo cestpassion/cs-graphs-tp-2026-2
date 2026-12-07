@@ -38,6 +38,7 @@ Imagem suavizacaoGaussiana(const Imagem& img, double sigma) {
                 for (int i = -raio; i <= raio; ++i)
                     v += nucleo[i + raio] *
                          horizontal[posicao(x, std::clamp(y + i, 0, img.altura - 1), c)];
+                // Arredonda para 8 bits (os autores da F&H mantêm o resultado em float).
                 saida.definir(x, y, c,
                               static_cast<std::uint8_t>(std::clamp(std::lround(v), 0L, 255L)));
             }
