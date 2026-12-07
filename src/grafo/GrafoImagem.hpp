@@ -19,8 +19,8 @@ enum class Vizinhanca { Quatro = 4, Oito = 8 };
 
 struct GrafoImagem {
     int largura = 0, altura = 0;
-    std::vector<Aresta> arestas;  // cada par {a, b} aparece uma única vez
-    int numVertices() const { return largura * altura; }
+    std::vector<Aresta> arestas;                          // cada par {a, b} aparece uma única vez
+    int numVertices() const { return largura * altura; }  // |V| = largura × altura
 };
 
 // Vértice do pixel (x, y): os pixels são numerados linha a linha, a partir de 0.
