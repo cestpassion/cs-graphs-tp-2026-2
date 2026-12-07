@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <exception>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
@@ -12,6 +13,7 @@
 #include "app/Saidas.hpp"
 #include "grafo/GrafoImagem.hpp"
 #include "grafo/Kruskal.hpp"
+#include "imagem/Filtros.hpp"
 #include "imagem/Visualizacao.hpp"
 #include "segmentacao/Cousty.hpp"
 #include "segmentacao/Rotulos.hpp"
@@ -47,7 +49,7 @@ std::string textoParametrosHierarquia(const Opcoes& op) {
     return "hierarquia" + textoVizinhancaMediana(op);
 }
 
-int executarCousty(const Opcoes& op, const Imagem& img) {
+int executarCousty(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao) {
     const std::string nome = std::filesystem::path(op.imagem).stem().string();
     const bool cinza = op.modo == "cinza";
     const Vizinhanca viz = op.vizinhanca == 4 ? Vizinhanca::Quatro : Vizinhanca::Oito;
@@ -64,9 +66,15 @@ int executarCousty(const Opcoes& op, const Imagem& img) {
         }
     }
 
-    // Grafo e MST: construídos UMA única vez para todos os níveis da hierarquia.
+    // Pré-processamento: conversão para cinza (main) e, com --mediana, o filtro de mediana,
+    // aplicado antes do grafo, como na F&H. O método de Cousty et al. não tem suavização.
     auto inicio = Relogio::now();
-    const GrafoImagem g = construirGrafo(img, viz);
+    const Imagem entrada = op.mediana ? filtroMediana3x3(img) : img;
+    const double msPreproc = msConversao + msDesde(inicio);
+
+    // Grafo e MST: construídos UMA única vez para todos os níveis da hierarquia.
+    inicio = Relogio::now();
+    const GrafoImagem g = construirGrafo(entrada, viz);
     const double msGrafo = msDesde(inicio);
 
     inicio = Relogio::now();
@@ -75,13 +83,15 @@ int executarCousty(const Opcoes& op, const Imagem& img) {
 
     std::cout << std::fixed << std::setprecision(3);
     std::cout << "Imagem " << nome << " (" << img.largura << "x" << img.altura << ", modo "
-              << op.modo << ", vizinhanca " << op.vizinhanca << "): " << g.numVertices()
-              << " pixels, " << g.arestas.size() << " arestas\n";
-    std::cout << "Grafo: " << msGrafo << " ms | MST (Kruskal): " << msMst << " ms\n\n";
+              << op.modo << ", vizinhanca " << op.vizinhanca << (op.mediana ? ", mediana" : "")
+              << "): " << g.numVertices() << " pixels, " << g.arestas.size() << " arestas\n";
+    std::cout << "Preproc: " << msPreproc << " ms | grafo: " << msGrafo
+              << " ms | MST (Kruskal): " << msMst << " ms\n\n";
     std::cout << std::setw(12) << "lambda" << std::setw(12) << "regioes" << std::setw(14)
               << "corte (ms)" << std::setw(14) << "corte/MST" << "\n";
 
     // Cortes λ: cada um só percorre as n − 1 arestas da MST.
+    std::vector<Medicao> medicoes;
     for (std::size_t i = 0; i < op.lambdas.size(); ++i) {
         const double lambda = op.lambdas[i];
         inicio = Relogio::now();
@@ -93,7 +103,8 @@ int executarCousty(const Opcoes& op, const Imagem& img) {
                   << std::setw(14) << msCorte << std::setw(13)
                   << (msMst > 0 ? 100.0 * msCorte / msMst : 0.0) << "%\n";
 
-        // As visualizações usam a imagem recebida (em cinza no modo cinza).
+        // As visualizações usam a imagem recebida (em cinza no modo cinza), sem a mediana.
+        inicio = Relogio::now();
         const struct {
             const char* tipo;
             Imagem imagem;
@@ -108,6 +119,22 @@ int executarCousty(const Opcoes& op, const Imagem& img) {
                 return 1;
             }
         }
+
+        Medicao m;
+        m.imagem = nome;
+        m.metodo = "cousty";
+        m.modo = op.modo;
+        m.parametros = parametros[i];
+        m.largura = img.largura;
+        m.altura = img.altura;
+        m.vizinhanca = op.vizinhanca;
+        m.regioes = regioes;
+        m.msLeitura = msLeitura;
+        m.msPreproc = msPreproc;
+        m.msGrafo = msGrafo;
+        m.msSegmentacao = msMst + msCorte;  // a partição deste λ a partir do grafo
+        m.msSaida = msDesde(inicio);
+        medicoes.push_back(m);
     }
 
     // Árvore de partições e mapa de saliência (uma vez, representa a hierarquia inteira).
@@ -124,5 +151,16 @@ int executarCousty(const Opcoes& op, const Imagem& img) {
     }
     std::cout << "Saidas em: "
               << std::filesystem::path(caminhoSaliencia).parent_path().generic_string() << "\n";
+
+    if (!op.metricas.empty()) {
+        try {
+            for (const Medicao& m : medicoes) {
+                registrarMedicao(op.metricas, m);
+            }
+        } catch (const std::exception& e) {
+            std::cerr << "Erro ao registrar as metricas: " << e.what() << "\n";
+            return 1;
+        }
+    }
     return 0;
 }
