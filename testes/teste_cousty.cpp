@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <queue>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 #include "verifica.hpp"
@@ -43,6 +45,16 @@ GrafoImagem grafoAleatorio(int largura, int altura, Vizinhanca viz, unsigned sem
     std::mt19937 gerador(semente);
     std::uniform_int_distribution<int> dist(0, 9);
     return construirGrafo(largura, altura, viz, [&](int, int) { return double(dist(gerador)); });
+}
+
+template <typename F>
+bool lancaInvalido(F f) {
+    try {
+        f();
+    } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
 }
 
 void testeExemploAMao() {
@@ -99,6 +111,40 @@ void testeImagemUnitaria() {
     VERIFICA(t.pai == (std::vector<int>{-1}));
     VERIFICA(zonasQuasePlanas(mst, 10) == (Rotulos{0}));
     VERIFICA(mapaSaliencia(g, t).empty());
+}
+
+void testeTamanhosInvalidos() {
+    const GrafoImagem g = grafoAleatorio(4, 3, Vizinhanca::Oito, 7);
+    const ArvoreParticoes t = arvoreDeParticoes(kruskal(g));
+    VERIFICA_IGUAL(mapaSaliencia(g, t).size(), g.arestas.size());
+
+    // Árvore de uma imagem com mais pixels, com menos pixels, vazia ou com campos de tamanhos
+    // diferentes.
+    VERIFICA(lancaInvalido([&] { mapaSaliencia(grafoAleatorio(5, 3, Vizinhanca::Oito, 7), t); }));
+    VERIFICA(lancaInvalido([&] {
+        mapaSaliencia(g, arvoreDeParticoes(kruskal(grafoAleatorio(3, 3, Vizinhanca::Oito, 7))));
+    }));
+    VERIFICA(lancaInvalido([&] { mapaSaliencia(g, ArvoreParticoes{}); }));
+    ArvoreParticoes semAltitude = t;
+    semAltitude.altitude.pop_back();
+    VERIFICA(lancaInvalido([&] { mapaSaliencia(g, semAltitude); }));
+
+    // Floresta de um grafo desconexo (o pixel 2 está isolado): 3 folhas, 1 nó interno e
+    // 2 raízes. A árvore é válida, e pixels de componentes diferentes têm saliência +inf.
+    const GrafoImagem desconexo{3, 1, {Aresta{0, 1, 4.0}}};
+    const ArvoreParticoes floresta = arvoreDeParticoes(kruskal(desconexo));
+    VERIFICA(mapaSaliencia(desconexo, floresta) == (std::vector<double>{4.0}));
+    const GrafoImagem linha{3, 1, {Aresta{0, 1, 4.0}, Aresta{1, 2, 1.0}}};
+    VERIFICA(mapaSaliencia(linha, floresta) ==
+             (std::vector<double>{4.0, std::numeric_limits<double>::infinity()}));
+
+    // Mapa de saliência com um valor a menos ou a mais que as arestas.
+    const std::vector<double> sal = mapaSaliencia(g, t);
+    VERIFICA(lancaInvalido(
+        [&] { imagemSaliencia(g, std::vector<double>(sal.begin(), sal.end() - 1)); }));
+    std::vector<double> salMais = sal;
+    salMais.push_back(0.0);
+    VERIFICA(lancaInvalido([&] { imagemSaliencia(g, salMais); }));
 }
 
 void testePropriedadesAleatorias() {
@@ -176,6 +222,7 @@ int main() {
     testeExemploAMao();
     testeSalienciaMenorQueOPeso();
     testeImagemUnitaria();
+    testeTamanhosInvalidos();
     testePropriedadesAleatorias();
     return resultadoVerifica();
 }

@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 #include "grafo/ConjuntosDisjuntos.hpp"
@@ -18,6 +20,30 @@ std::vector<Aresta> arestasOrdenadas(const ArvoreGeradora& mst) {
     std::stable_sort(arestas.begin(), arestas.end(),
                      [](const Aresta& e, const Aresta& f) { return e.peso < f.peso; });
     return arestas;
+}
+
+// Confere se t é a árvore de partições de um grafo com n pixels. Cada nó interno tem dois
+// filhos: com r raízes (uma por componente conexo), há n folhas e n − r nós internos, ou seja,
+// 2n − r nós. O pai sempre tem índice maior que o filho, o que o AncestralComum usa.
+void validarArvore(const ArvoreParticoes& t, int n) {
+    if (t.altitude.size() != t.pai.size()) {
+        throw std::invalid_argument(
+            "arvore de particoes com pai e altitude de tamanhos diferentes");
+    }
+    const int total = static_cast<int>(t.pai.size());
+    int raizes = 0;
+    for (int v = 0; v < total; ++v) {
+        if (t.pai[v] == -1) {
+            ++raizes;
+        } else if (t.pai[v] <= v || t.pai[v] >= total) {
+            throw std::invalid_argument("arvore de particoes invalida: pai fora da ordem");
+        }
+    }
+    if (total + raizes != 2 * n) {
+        throw std::invalid_argument(
+            "arvore de particoes de outro grafo: " + std::to_string((total + raizes) / 2) +
+            " folhas para " + std::to_string(n) + " pixels");
+    }
 }
 
 // Ancestral comum mais baixo por binary lifting: O(N log N) de preparo e O(log N) por
@@ -144,6 +170,7 @@ int numRegioes(const ArvoreGeradora& mst, double lambda) {
 }
 
 std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t) {
+    validarArvore(t, g.numVertices());
     std::vector<double> saliencia;
     saliencia.reserve(g.arestas.size());
     if (t.pai.empty()) {
@@ -159,6 +186,11 @@ std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t
 }
 
 Imagem imagemSaliencia(const GrafoImagem& g, const std::vector<double>& saliencia) {
+    if (saliencia.size() != g.arestas.size()) {
+        throw std::invalid_argument("mapa de saliencia com " + std::to_string(saliencia.size()) +
+                                    " valores para " + std::to_string(g.arestas.size()) +
+                                    " arestas");
+    }
     const int n = g.numVertices();
     std::vector<double> porPixel(n, 0.0);
     double maximoFinito = 0.0;

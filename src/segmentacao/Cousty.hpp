@@ -52,9 +52,11 @@ int numRegioes(const ArvoreGeradora& mst, double lambda);
 // seja, a altitude do ancestral comum mais baixo de x e y na árvore de partições, que é o maior
 // peso do caminho de x a y na MST (+inf se x e y estiverem em componentes diferentes de um
 // grafo desconexo). Vale para TODAS as arestas de g: nas da MST é o próprio peso, e nas demais
-// pode ser menor (Ψ(w) ≤ w, Propriedade 3 do artigo).
+// pode ser menor (Ψ(w) ≤ w, Propriedade 3 do artigo). Lança std::invalid_argument se t não for
+// a árvore de partições de um grafo com g.numVertices() pixels.
 std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t);
 
 // Visualização (1 canal): cada pixel recebe a maior saliência das suas arestas,
-// normalizada para [0, 255] pela maior saliência finita.
+// normalizada para [0, 255] pela maior saliência finita. Lança std::invalid_argument se
+// saliencia.size() != g.arestas.size().
 Imagem imagemSaliencia(const GrafoImagem& g, const std::vector<double>& saliencia);
