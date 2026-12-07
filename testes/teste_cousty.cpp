@@ -47,8 +47,8 @@ GrafoImagem grafoAleatorio(int largura, int altura, Vizinhanca viz, unsigned sem
 
 void testeExemploAMao() {
     // Linha 0 —1— 1 —5— 2
-    const GrafoImagem g = construirGrafo(3, 1, Vizinhanca::Quatro,
-                                         [](int a, int) { return a == 0 ? 1.0 : 5.0; });
+    const GrafoImagem g =
+        construirGrafo(3, 1, Vizinhanca::Quatro, [](int a, int) { return a == 0 ? 1.0 : 5.0; });
     const ArvoreGeradora mst = kruskal(g);
     const ArvoreParticoes t = arvoreDeParticoes(mst);
 
@@ -70,13 +70,19 @@ void testeExemploAMao() {
     VERIFICA_IGUAL(int(img.dados[2]), 255);
 }
 
-void testeSaliencaMenorQueOPeso() {
+void testeSalienciaMenorQueOPeso() {
     // Quadrado 2×2 (vizinhança 4) em que a aresta {0, 2} pesa 9, mas 0 e 2 se ligam
     // por 0 —1— 1 —2— 3 —3— 2: a saliência dela é 3, o máximo do caminho na MST.
     const GrafoImagem g = construirGrafo(2, 2, Vizinhanca::Quatro, [](int a, int b) {
-        if (a == 0 && b == 1) return 1.0;
-        if (a == 1 && b == 3) return 2.0;
-        if (a == 2 && b == 3) return 3.0;
+        if (a == 0 && b == 1) {
+            return 1.0;
+        }
+        if (a == 1 && b == 3) {
+            return 2.0;
+        }
+        if (a == 2 && b == 3) {
+            return 3.0;
+        }
         return 9.0;  // {0, 2}
     });
     const std::vector<double> sal = mapaSaliencia(g, arvoreDeParticoes(kruskal(g)));
@@ -168,7 +174,7 @@ void testePropriedadesAleatorias() {
 
 int main() {
     testeExemploAMao();
-    testeSaliencaMenorQueOPeso();
+    testeSalienciaMenorQueOPeso();
     testeImagemUnitaria();
     testePropriedadesAleatorias();
     return resultadoVerifica();

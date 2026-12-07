@@ -118,8 +118,7 @@ bool salvar(const Imagem& img, const std::filesystem::path& caminho) {
 
 int executarCousty(const Opcoes& op, const Imagem& img) {
     const std::string nome = std::filesystem::path(op.imagem).stem().string();
-    const std::filesystem::path pasta =
-        std::filesystem::path(op.saida) / nome / "cousty" / op.modo;
+    const std::filesystem::path pasta = std::filesystem::path(op.saida) / nome / "cousty" / op.modo;
     const Vizinhanca viz = op.vizinhanca == 4 ? Vizinhanca::Quatro : Vizinhanca::Oito;
 
     // Grafo e MST: construídos UMA única vez para todos os níveis da hierarquia.
