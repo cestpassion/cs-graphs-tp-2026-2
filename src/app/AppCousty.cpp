@@ -34,11 +34,6 @@ std::string textoVizinhancaMediana(const Opcoes& op) {
     return "-v" + std::to_string(op.vizinhanca) + (op.mediana ? "-mediana" : "");
 }
 
-// Maior nome de arquivo (sem a pasta) nos sistemas de arquivos comuns (ext4, NTFS, APFS) e
-// tamanho do maior sufixo de um corte, "_contornos.png".
-constexpr std::size_t maxNomeArquivo = 255;
-constexpr std::size_t maiorSufixo = 14;
-
 bool salvar(const Imagem& img, const std::string& caminho) {
     if (!img.salvar(caminho)) {
         std::cerr << "Erro ao salvar imagem: " << caminho << "\n";
@@ -50,7 +45,7 @@ bool salvar(const Imagem& img, const std::string& caminho) {
 }  // namespace
 
 std::string textoParametrosCousty(const Opcoes& op, double lambda) {
-    return "lambda" + textoNumero(lambda) + textoVizinhancaMediana(op);
+    return "lambda" + numeroNoNome("lambda", lambda) + textoVizinhancaMediana(op);
 }
 
 std::string textoParametrosHierarquia(const Opcoes& op) {
@@ -63,13 +58,7 @@ std::vector<std::string> parametrosDosLambdas(const Opcoes& op) {
     for (double lambda : op.lambdas) {
         parametros.push_back(textoParametrosCousty(op, lambda));
         if (!nomesUsados.insert(parametros.back()).second) {
-            throw std::invalid_argument("lambda repetido em --lambdas: " + textoNumero(lambda) +
-                                        " (os nomes usam ate 6 casas decimais)");
-        }
-        if (parametros.back().size() + maiorSufixo > maxNomeArquivo) {
-            throw std::invalid_argument(
-                "lambda grande demais para o nome do arquivo (os pesos estao em [0, 255], e "
-                "qualquer lambda >= 255 da uma unica regiao)");
+            throw std::invalid_argument("lambda repetido em --lambdas: " + textoNumero(lambda));
         }
     }
     return parametros;

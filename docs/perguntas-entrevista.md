@@ -42,7 +42,7 @@ São 9 testes, um por módulo. Todos usam as macros de `testes/verifica.hpp` (`V
 - falha de gravação;
 - RGBA.
 
-Na linha de comando, o `teste_opcoes` só cobre a opção `--custo` (valores válidos, valor inválido e uso fora da IFT). O resto da validação das opções não tem teste de unidade.
+Na linha de comando, o `teste_opcoes` cobre a opção `--custo` (valores válidos, valor inválido e uso fora da IFT) e, em `testeValidacoes`, os valores aceitos e recusados de `--k`, `--sigma`, `--vizinhanca` e `--tam-min`, o `copia` com `--mediana` ou `--metricas` e uma pasta no lugar da imagem ou das sementes.
 
 **O que o CI faz?**
 O `.github/workflows/ci.yml` roda a cada push em `main` e `develop` e a cada pull request para elas, no `ubuntu-latest`. Ele baixa o código, mostra a versão do `g++` e roda `make FLAGS_EXTRA=-Werror` e `make testes FLAGS_EXTRA=-Werror`. O `FLAGS_EXTRA` soma flags a `-std=c++17 -Wall -Wextra -O2` sem substituí-las, então qualquer warning quebra o CI. A pasta `stb` entra com `-isystem` para que os warnings das bibliotecas não contem: com `-I`, só o `Imagem.cpp` dá 24 warnings no g++ 13. O CI não roda `make experimentos`, não confere a formatação com `clang-format` e não compila o relatório.
@@ -263,7 +263,7 @@ Pela função `caminhoSaida`, em `src/app/Saidas.cpp`: `<pasta>/<imagem>/<metodo
 **Por que o `_` é reservado?**
 Porque ele separa os parâmetros do tipo. Dentro dos parâmetros, os termos são separados por `-`. A `caminhoSaida` lança exceção se os parâmetros ou o tipo forem vazios ou tiverem `_`, `/` ou `\`, o que também impede criar subpastas. Assim, a coluna `parametros` do CSV é exatamente o começo do nome do arquivo, e o `scripts/figuras.py` acha a figura de cada linha por `<parametros>_regioes.png`.
 - Na IFT, o `_` do nome do CSV de sementes vira `-`: `formas_ruido.csv` dá `formas-ruido-v8-fmax`.
-- Na F&H e na arborescência, `numeroNoNome` recusa, antes de segmentar, um número que o nome não representa exatamente ou que passa de 20 caracteres. Sem isso, `--alfa 0.0000001` viraria `alfa0` e sobrescreveria outra saída.
+- Na F&H, no Cousty e na arborescência, `numeroNoNome` recusa, antes de segmentar, um número que o nome não representa exatamente ou que passa de 20 caracteres. Sem isso, `--alfa 0.0000001` viraria `alfa0` e sobrescreveria outra saída.
 
 **Quais figuras são gravadas e como são feitas?**
 - `regioes`: uma cor por região (ver a próxima pergunta).

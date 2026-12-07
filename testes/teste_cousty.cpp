@@ -272,8 +272,8 @@ void testeNomeParametros() {
                                 "saliencia"),
                    std::string("resultados/flor/cousty/cinza/hierarquia-v4-mediana_saliencia.png"));
 
-    // Um nome por λ, na ordem de --lambdas; λ com o mesmo nome (repetidos ou com diferença
-    // abaixo de 1e-6) ou com um nome de arquivo acima de 255 bytes são recusados.
+    // Um nome por λ, na ordem de --lambdas; λ repetidos ou que não cabem no nome (mais de 6
+    // casas decimais ou mais de 20 caracteres) são recusados.
     op.lambdas = {2.5, 1e6, 0};
     VERIFICA(parametrosDosLambdas(op) ==
              (std::vector<std::string>{"lambda2.5-v4-mediana", "lambda1000000-v4-mediana",
@@ -281,6 +281,8 @@ void testeNomeParametros() {
     op.lambdas = {40, 40};
     VERIFICA(lancaInvalido([&] { parametrosDosLambdas(op); }));
     op.lambdas = {0.0000001, 0};
+    VERIFICA(lancaInvalido([&] { parametrosDosLambdas(op); }));
+    op.lambdas = {0.9999999};
     VERIFICA(lancaInvalido([&] { parametrosDosLambdas(op); }));
     op.lambdas = {10, 1e300};
     VERIFICA(lancaInvalido([&] { parametrosDosLambdas(op); }));
