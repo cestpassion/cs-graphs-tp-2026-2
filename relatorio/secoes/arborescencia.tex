@@ -1,0 +1,56 @@
+% Subseção que responde à pergunta do enunciado sobre grafos direcionados (issue #7).
+% Incluída em main.tex por \input{secoes/arborescencia}. Orçamento: 0,4 página.
+% Referências (entradas em relatorio/referencias-arborescencia.bib, a fundir em
+% referencias.bib na #10): chu1965, edmonds1967, tarjan1977, cormen2012, cousty2018 e
+% falcao2004.
+\subsection{Grafos direcionados}
+\label{sec:direcionado}
+
+Num grafo direcionado, o análogo da árvore geradora é a \emph{arborescência geradora}
+enraizada em $r$: cada $v \neq r$ recebe exatamente um arco, $r$ nenhum, e todos são
+alcançáveis a partir de $r$~\cite{edmonds1967}. Kruskal e Prim falham: com $r \to a$~(3),
+$r \to b$~(4) e $b \to a$~(1), o ótimo é $\{r \to b,\, b \to a\}$, de custo~5; Prim, que só usa
+arcos que saem da árvore, escolhe $r \to a$ e $r \to b$ (custo~7), e Kruskal, ignorando o
+sentido, escolhe $b \to a$ e $r \to a$: $a$ recebe dois arcos e $b$ fica inalcançável. O
+algoritmo guloso é ótimo sobre um matroide~\cite[Seção~16.4]{cormen2012}, mas os
+\emph{branchings} (florestas de arborescências) são os conjuntos independentes comuns a dois
+matroides, o gráfico (sem ciclo) e o de partição (grau de entrada $\le 1$), e sobre eles o
+guloso não garante o ótimo~\cite{edmonds1967}.
+
+O algoritmo correto é o de Chu e Liu~\cite{chu1965} e Edmonds~\cite{edmonds1967}. Cada
+$v \neq r$ escolhe seu arco de entrada mais barato, $e_v$; sem ciclo, eles já são a solução.
+Um ciclo $C$ é contraído num vértice, e cada arco $u \to v$ que entra em $C$ passa a pesar
+$w(u \to v) - w(e_v)$, o custo de trocar $e_v$ por ele; resolvido o grafo contraído, $C$ é
+expandido sem o $e_v$ do vértice em que entra o arco escolhido. Implementamos a versão direta,
+$O(VE)$, e a de Tarjan~\cite{tarjan1977}, $O(E \log V)$, usada na segmentação.
+% TODO (#9): tamanho das imagens usadas (recorte ou redução por média de blocos).
+
+Os dois métodos baseados em MST dependem de componentes conexos: com pesos assimétricos, ou se
+\emph{simetriza} o peso ($\max$, $\min$ ou média dos sentidos), ou se troca a MST pela
+arborescência mínima. As zonas quase planas e o Teorema~4 de~\cite{cousty2018} (o grafo e suas
+MSTs têm a mesma hierarquia) supõem grafo não direcionado; com arcos, a ligação por caminho
+leve deixa de ser simétrica. Já a IFT admite adjacência não simétrica~\cite{falcao2004}, e sua
+floresta de caminhos ótimos é de arborescências enraizadas nas sementes; muda o objetivo:
+caminho ótimo até cada pixel, e não soma mínima dos arcos.
+
+Para segmentar, uma raiz virtual $r^*$ ganha um arco $r^* \to v$ de custo $\lambda$ para cada
+pixel $v$, e cada subárvore pendurada em $r^*$ é uma região. Com pesos simétricos, orientar uma
+árvore geradora a partir de $r^*$ dá uma arborescência de mesmo custo, e vice-versa; logo a
+arborescência mínima é uma MST do grafo com $r^*$, que usa só arestas de peso menor que
+$\lambda$ e liga a $r^*$ cada componente formado por elas: o corte $\lambda$ de Cousty et al.,
+a menos de empates em $w = \lambda$. Usamos
+$w(p \to q) = d(p, q) + \alpha \max(0, I(q) - I(p))$, sendo $d$ o peso da
+Seção~\ref{sec:modelagem} e $I$ a luminância: com $\alpha > 0$, subir para um pixel mais claro
+custa mais que descer.
+% Para #11: a IFT usa a mesma raiz virtual para tratar várias sementes (um pixel fictício
+% ligado a todos os pixels por arcos de custo h(t), Seção 4 de falcao2004). Nas comparações
+% com o corte de Cousty em cinza (pesos inteiros), usar λ não inteiro (λ + 0,5): com arcos
+% de peso igual a λ há várias arborescências mínimas e a partição devolvida é uma delas.
+% Evidência, se couber (testes/teste_arborescencia.cpp): as duas versões conferem com o
+% contraexemplo, com o caso de contração (custo 11) e com a força bruta em grafos de até
+% 7 vértices, concordam entre si em grafos de até 60 vértices e, com pesos simétricos, dão o
+% peso da MST e o corte λ de Cousty. Imagem 100×100 plana, vizinhança 8: direta ≈ 6 s
+% (uma contração por pixel), Tarjan ≈ 0,01 s.
+% TODO (#9): λ e α usados e figura pequena comparando a versão simétrica (α = 0) com a
+% assimétrica (α > 0) na mesma imagem, com o número de regiões de cada uma
+% (resultados/metricas.csv). Não citar números antes de rodar os experimentos.
