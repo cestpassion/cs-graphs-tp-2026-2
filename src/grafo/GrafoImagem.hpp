@@ -24,9 +24,11 @@ struct GrafoImagem {
 };
 
 // Vértice do pixel (x, y): os pixels são numerados linha a linha, a partir de 0.
-inline int indice(int x, int y, int largura) { return y * largura + x; }
+inline int indice(int x, int y, int largura) {
+    return y * largura + x;
+}
 
-double pesoCinza(std::uint8_t p, std::uint8_t q);             // |p − q|
+double pesoCinza(std::uint8_t p, std::uint8_t q);              // |p − q|
 double pesoCor(const std::uint8_t* p, const std::uint8_t* q);  // ‖p − q‖₂ / √3
 
 // Grafo da imagem com a vizinhança viz: usa pesoCinza (1 canal) ou pesoCor (3 canais).

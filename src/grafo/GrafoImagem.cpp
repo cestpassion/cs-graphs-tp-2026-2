@@ -106,8 +106,7 @@ GrafoImagem construirGrafo(const Imagem& img, Vizinhanca viz) {
         throw std::invalid_argument("imagem deve ter 1 ou 3 canais, recebeu " +
                                     std::to_string(img.canais));
     }
-    const std::size_t esperado =
-        static_cast<std::size_t>(img.largura) * img.altura * img.canais;
+    const std::size_t esperado = static_cast<std::size_t>(img.largura) * img.altura * img.canais;
     if (img.dados.size() != esperado) {
         throw std::invalid_argument("dados da imagem nao conferem com largura x altura x canais");
     }
