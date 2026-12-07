@@ -167,6 +167,16 @@ void testeEntradasInvalidas() {
         VERIFICA(lancaInvalido([&] { grafoUnitario(2, 2, viz); }, "vizinhanca invalida"));
         VERIFICA(lancaInvalido([&] { construirGrafo(valida, viz); }, "vizinhanca invalida"));
     }
+
+    // Com vários erros, a imagem acusa o primeiro na ordem documentada no cabeçalho:
+    // dimensões, vizinhança, canais e dados. Trocar duas verificações quebra um destes.
+    const Vizinhanca seis = static_cast<Vizinhanca>(6);
+    const Imagem quatroErros = imagemZerada(-1, 2, 4, 0);
+    VERIFICA(lancaInvalido([&] { construirGrafo(quatroErros, seis); }, "dimensoes invalidas"));
+    const Imagem rgbaIncompleta = imagemZerada(2, 2, 4, 3);
+    VERIFICA(lancaInvalido([&] { construirGrafo(rgbaIncompleta, seis); }, "vizinhanca invalida"));
+    VERIFICA(
+        lancaInvalido([&] { construirGrafo(rgbaIncompleta, Vizinhanca::Oito); }, "1 ou 3 canais"));
 }
 
 void testeListaAdjacencia() {
