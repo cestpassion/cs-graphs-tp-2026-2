@@ -4,7 +4,7 @@
 
 Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
-> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher) e `cousty` (Cousty et al.) já estão implementados; `ift` e `arborescencia` estão em andamento. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
+> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher), `cousty` (Cousty et al.) e `arborescencia` (arborescência geradora mínima do grafo direcionado) já estão implementados; `ift` está em andamento. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
 
 ## Sobre
 
@@ -44,7 +44,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
 
-**Grafos direcionados.** Com arcos em vez de arestas, a árvore geradora dá lugar à **arborescência geradora**: uma raiz, com exatamente um arco chegando a cada outro vértice. As estratégias gulosas de Kruskal e Prim deixam de ser corretas; o problema de custo mínimo é resolvido pelo algoritmo de **Chu-Liu/Edmonds**, que também implementamos para imagens pequenas.
+**Grafos direcionados.** Com arcos em vez de arestas, a árvore geradora dá lugar à **arborescência geradora**: uma raiz, com exatamente um arco chegando a cada outro vértice. As estratégias gulosas de Kruskal e Prim deixam de ser corretas; o problema de custo mínimo é resolvido pelo algoritmo de **Chu-Liu/Edmonds**, que também implementamos. Para segmentar, uma raiz virtual ligada a todos os pixels com custo λ entra no grafo, e cada subárvore pendurada nela na arborescência mínima é uma região; α torna os pesos assimétricos, encarecendo a passagem de um pixel escuro para um claro.
 
 ## Organização do repositório
 
@@ -96,7 +96,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh` e `cousty`; `ift` e `arborescencia` ainda terminam com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh`.
+> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty` e `arborescencia`; `ift` ainda termina com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh` e `arborescencia`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -111,7 +111,7 @@ make experimentos       # regenera resultados/ a partir de dados/
 | `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`) |
 | `cousty`        | `--lambdas 10,20,40,80`                                                             |
 | `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`                           |
-| `arborescencia` | `--lambda 30`, `--alfa 1.0`                                                         |
+| `arborescencia` | `--lambda 30` (custo do arco da raiz virtual), `--alfa 1.0` (`0` = simétrico)       |
 | `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                    |
 
 Opções comuns:
@@ -127,7 +127,7 @@ Opções comuns:
 
 ## Resultados
 
-Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40-v8_contornos.png` ou `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra.
+Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40-v8_contornos.png`, `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png` ou `resultados/flor/arborescencia/cinza/lambda30-alfa1-v8_media.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |
