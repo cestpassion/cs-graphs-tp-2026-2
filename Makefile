@@ -32,20 +32,27 @@ endif
 #   FONTES_APP: o que só o executável usa (src/app/main.cpp, Opcoes.cpp e App<Metodo>.cpp).
 # Um teste que precise de uma fonte de FONTES_APP a declara junto da regra dos testes, abaixo.
 FONTES := src/imagem/Imagem.cpp
+FONTES += src/imagem/Filtros.cpp
+FONTES += src/imagem/Visualizacao.cpp
+FONTES += src/app/Saidas.cpp
 FONTES += src/grafo/GrafoImagem.cpp
 FONTES += src/grafo/ConjuntosDisjuntos.cpp
 FONTES += src/grafo/FilaPrioridade.cpp
 FONTES += src/grafo/Kruskal.cpp
+FONTES += src/segmentacao/Felzenszwalb.cpp
 FONTES += src/segmentacao/Cousty.cpp
 
 FONTES_APP := src/app/main.cpp
 FONTES_APP += src/app/Opcoes.cpp
+FONTES_APP += src/app/AppFH.cpp
 FONTES_APP += src/app/AppCousty.cpp
 
 # Testes: testes/teste_<modulo>.cpp, executado por make teste-<modulo>
 TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
 TESTES += testes/teste_estruturas.cpp
+TESTES += testes/teste_visualizacao.cpp
+TESTES += testes/teste_felzenszwalb.cpp
 TESTES += testes/teste_cousty.cpp
 
 # Arquivos de cabeçalho
@@ -74,6 +81,7 @@ $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
 # executável, e a receita acima liga todos os .cpp dos pré-requisitos. A linha fica depois de
 # all, que deve continuar sendo a primeira regra (o alvo padrão). Exemplo:
 #   $(BUILD)/teste_opcoes$(EXE): src/app/Opcoes.cpp
+$(BUILD)/teste_felzenszwalb$(EXE): src/app/AppFH.cpp
 
 # Executa todos os testes: com -k, uma falha não interrompe os demais,
 # e o make termina com erro se algum falhou

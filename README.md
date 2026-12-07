@@ -4,7 +4,7 @@
 
 Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
-> **Situação:** repositório em montagem. O código ainda não existe; o trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
+> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher) e `cousty` (Cousty et al.) já estão implementados; `ift` e `arborescencia` estão em andamento. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
 
 ## Sobre
 
@@ -34,17 +34,18 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 ## Abordagens
 
-**Felzenszwalb e Huttenlocher.** As arestas são examinadas em ordem crescente de peso, como no algoritmo de Kruskal. Duas regiões se fundem quando a aresta que as separa não é mais pesada que a variação interna de cada uma, somada a uma tolerância `k/|C|` que favorece regiões grandes. Seguimos o artigo:
+**Felzenszwalb e Huttenlocher.** As arestas são examinadas em ordem crescente de peso, como no algoritmo de Kruskal. Duas regiões se fundem quando a aresta mais leve que as liga não é mais pesada que a variação interna de cada uma, somada a uma tolerância `k/|C|` que favorece regiões grandes. Do artigo, seguimos:
 
-- suavização gaussiana com σ = 0,8;
-- tamanho mínimo de região;
-- imagens coloridas segmentadas canal a canal, com interseção dos resultados.
+- a suavização gaussiana com σ = 0,8;
+- a segmentação de imagens coloridas canal a canal, com interseção dos resultados (`--estrategia-cor canais`; a alternativa `rgb`, uma única execução com o peso de cor, é uma variação para comparar).
+
+Da implementação pública dos autores, e não do texto do artigo, vem o tamanho mínimo de região (`--tam-min`): numa passada final, sem consultar o critério acima, cada região menor que o mínimo é unida a uma vizinha.
 
 **Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ. Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida no **mapa de saliência**, que atribui a cada aresta o nível em que suas extremidades passam a pertencer à mesma região.
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
 
-**Grafos direcionados.** Com arcos em vez de arestas, a árvore geradora dá lugar à **arborescência geradora**: uma raiz, com exatamente um arco chegando a cada outro vértice. As estratégias gulosas de Kruskal e Prim deixam de ser corretas; o problema de custo mínimo é resolvido pelo algoritmo de **Chu-Liu/Edmonds**, que também implementamos para imagens pequenas.
+**Grafos direcionados.** Com arcos em vez de arestas, a árvore geradora dá lugar à **arborescência geradora**: uma raiz, com exatamente um arco chegando a cada outro vértice. As estratégias gulosas de Kruskal e Prim deixam de ser corretas; o problema de custo mínimo é resolvido pelo algoritmo de **Chu-Liu/Edmonds**, que estamos implementando para imagens pequenas (issue #7).
 
 ## Organização do repositório
 
@@ -96,7 +97,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1 e ainda não existe.
+> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh` e `cousty`; `ift` e `arborescencia` ainda terminam com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -127,7 +128,7 @@ Opções comuns:
 
 ## Resultados
 
-Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40_contornos.png`.
+Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png` ou `resultados/flor/cousty/cor/lambda40-v8_contornos.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. Hoje o `fh` já segue esta convenção (e o `copia` grava `original_copia.png`); o `cousty` passa a segui-la na issue #22 (por enquanto grava `lambda-<λ>_<tipo>.png` e `saliencia.png`, sem a vizinhança).
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |
