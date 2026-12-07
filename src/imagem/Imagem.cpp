@@ -80,7 +80,16 @@ bool Imagem::salvar(const std::string& caminho) const {
     }
     arquivo.write(png.data(), static_cast<std::streamsize>(png.size()));
     arquivo.close();  // descarrega o buffer: falta de espaço em disco pode aparecer só aqui
-    return !arquivo.fail();
+    if (arquivo.fail()) {
+        // apaga o PNG truncado; só se for um arquivo regular, para não remover um dispositivo
+        // como /dev/full
+        std::error_code erro;
+        if (std::filesystem::is_regular_file(destino, erro)) {
+            std::filesystem::remove(destino, erro);
+        }
+        return false;
+    }
+    return true;
 }
 
 Imagem Imagem::emCinza() const {

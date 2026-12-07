@@ -14,7 +14,8 @@ struct Imagem {
     static std::optional<Imagem> carregar(const std::string& caminho);
 
     // Grava em PNG, criando as pastas do caminho. false se a imagem for inválida (canais
-    // fora de {1, 3} ou dados.size() != largura * altura * canais) ou se a gravação falhar.
+    // fora de {1, 3} ou dados.size() != largura * altura * canais) ou se a gravação falhar
+    // (o arquivo parcial é apagado).
     bool salvar(const std::string& caminho) const;
 
     // Luminância 0,299 R + 0,587 G + 0,114 B arredondada, em 1 canal; cópia se já for cinza.
