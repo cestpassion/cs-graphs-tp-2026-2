@@ -14,6 +14,7 @@ struct ArvoreGeradora {
     double pesoTotal = 0;
 };
 
-/** Não altera g. Empates de peso são resolvidos de forma estável (ordem originaldas
-arestas em g). Em grafo desconexo devolve a floresta geradora mínima.*/
+// Árvore geradora mínima de g, sem alterar g. Empates de peso são resolvidos de forma
+// estável (ordem original das arestas em g). Em grafo desconexo, devolve a floresta
+// geradora mínima.
 ArvoreGeradora kruskal(const GrafoImagem& g);
