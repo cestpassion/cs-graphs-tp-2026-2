@@ -89,6 +89,19 @@ int cinzaDoPixel(const Imagem& img, int i) {
     return img.valor(x, y, 1) == v && img.valor(x, y, 2) == v ? v : -1;
 }
 
+void testeEmRgb() {
+    // Cinza: o valor é repetido nos 3 canais; RGB: cópia; canais inválidos: exceção.
+    const Imagem cinza{3, 1, 1, {0, 128, 255}};
+    const Imagem rgb = emRgb(cinza);
+    VERIFICA_IGUAL(rgb.canais, 3);
+    VERIFICA_IGUAL(cinzaDoPixel(rgb, 0), 0);
+    VERIFICA_IGUAL(cinzaDoPixel(rgb, 1), 128);
+    VERIFICA_IGUAL(cinzaDoPixel(rgb, 2), 255);
+    const Imagem cor{2, 1, 3, {1, 2, 3, 4, 5, 6}};
+    VERIFICA(emRgb(cor).dados == cor.dados);
+    VERIFICA(lancaInvalido([] { emRgb(Imagem{1, 1, 2, {0, 0}}); }));
+}
+
 void testeMapaEmCinza() {
     const double inf = std::numeric_limits<double>::infinity();
     const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -271,6 +284,7 @@ int main() {
     auto b = coresAleatorias(r, 3, 3);
     VERIFICA(a.dados == b.dados);
     VERIFICA_IGUAL(a.canais, 3);
+    testeEmRgb();
     testeMapaEmCinza();
     testeCoresDistintas();
     testeMarcadoresDasSementes();

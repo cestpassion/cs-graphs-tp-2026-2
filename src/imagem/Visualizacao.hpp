@@ -7,6 +7,9 @@
 // Visualizações dos resultados. Toda imagem devolvida tem 3 canais (RGB, sem alfa), mesmo
 // quando a entrada é em cinza.
 
+// A imagem em 3 canais: em cinza, o valor é repetido em R, G e B; uma imagem RGB é copiada.
+// Lança std::invalid_argument se a imagem não tiver 1 ou 3 canais ou dados incompatíveis.
+Imagem emRgb(const Imagem& img);
 // Numera os rótulos pela ordem da primeira ocorrência.
 Rotulos compactarRotulos(const Rotulos& r);
 // Conta rótulos distintos.

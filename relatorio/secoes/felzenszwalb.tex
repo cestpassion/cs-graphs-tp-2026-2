@@ -1,5 +1,7 @@
 % Subseção do método (a) do relatório (issue #4). Incluída em main.tex por \input{secoes/felzenszwalb}.
 % Orçamento: 0,3 página. Referência a acrescentar em referencias.bib (#10): felzenszwalb2004.
+% TODO(#10): referência ao código público dos autores (https://cs.brown.edu/people/pfelzens/segment/),
+% origem do tamanho mínimo citada no último parágrafo.
 \subsection{Felzenszwalb e Huttenlocher}
 \label{sec:fh}
 
@@ -13,35 +15,35 @@ $\tau(C) = k / |C|$; caso contrário, há evidência de fronteira entre eles. Co
 unitário tem $\mathrm{Int}(C) = 0$, a tolerância $\tau$ exige evidência mais forte para separar
 componentes pequenos e diminui à medida que o componente cresce. Assim, $k$ define uma escala
 de observação: valores maiores favorecem regiões maiores, mas não impõem um tamanho mínimo,
-pois uma região pequena sobrevive quando a diferença para as vizinhas é
-grande~\cite{felzenszwalb2004}.
+pois uma região pequena sobrevive quando a diferença para as vizinhas é grande.
 
 O algoritmo percorre as arestas em ordem não decrescente de peso e une os componentes das
 extremidades sempre que o predicado não indica fronteira: é o laço do algoritmo de Kruskal com
-um teste a mais, \emph{local e adaptativo}, pois depende de $\mathrm{Int}$ e do tamanho de cada
-componente, e não de um limiar global. Pelo Lema~1 do artigo, se uma aresta entre dois
-componentes é recusada, um deles já é final; logo, cada união usa a aresta mais leve entre os
-dois componentes atuais e, antes do pós-processamento, as arestas de união formam uma árvore
-geradora mínima de cada região, isto é, do subgrafo induzido por ela~\cite{felzenszwalb2004}.
-A partição, porém, em geral \emph{não} é um corte da árvore geradora mínima da imagem inteira:
-se duas regiões texturizadas $A$ e $B$ ($\mathrm{Int}$ grande) tocam uma região uniforme e
-extensa $C$ ($\mathrm{Int}(C) = 0$ e $k/|C|$ pequeno), as arestas $A$--$C$ e $C$--$B$ de peso
-10 são recusadas, pois $\mathrm{MInt} \le k/|C| < 10$, e uma aresta $A$--$B$ de peso 20 pode ser
-aceita, embora a árvore global contenha as duas primeiras e não a última. Com conjuntos
-disjuntos, $\mathrm{Int}(C)$ é mantido em tempo constante por união, pois a aresta que causa a
-união é a mais pesada da nova árvore; o custo total é $O(m \log m)$, dominado pela ordenação.
+um teste a mais, \emph{local e adaptativo}, e não um limiar global. Pelo Lema~1 do artigo, se
+uma aresta entre dois componentes é recusada, um deles já é final; logo, cada união usa a
+aresta mais leve entre os dois componentes atuais e, antes do pós-processamento, as arestas de
+união formam uma árvore geradora mínima de cada região (do subgrafo induzido por ela). A
+partição, porém, em geral \emph{não} é um corte da árvore geradora mínima da imagem inteira.
+% TODO(#11): para a seção de correlação.
+% - Contraexemplo: regiões texturizadas A e B (Int grande) tocam uma região uniforme e extensa
+%   C (Int(C) = 0 e k/|C| < 10); as arestas A–C e C–B de peso 10 são recusadas, pois
+%   MInt ≤ k/|C|, e uma aresta A–B de peso 20 pode ser aceita, embora a árvore geradora mínima
+%   global contenha as duas primeiras e não a última (testeNaoECorteDaMstGlobal, em
+%   testes/teste_felzenszwalb.cpp).
+% - Custo: com conjuntos disjuntos e Int atualizado a cada união pelo peso da aresta que a
+%   causou, O(m log m), dominado pela ordenação das m arestas.
 
 Seguindo o artigo, a imagem é suavizada por uma gaussiana com $\sigma = 0{,}8$ antes do cálculo
 dos pesos e, em cor, o algoritmo roda uma vez por canal R, G e B: dois pixels vizinhos ficam na
 mesma região somente se estão juntos nas três segmentações~\cite{felzenszwalb2004}. Como
 variação, a estratégia \texttt{rgb} roda uma única vez com o peso de cor da
 Seção~\ref{sec:modelagem}. O tamanho mínimo de região não está no texto do artigo: vem da
-implementação pública dos autores. Depois do laço principal, uma nova passada pelas arestas
-ordenadas une os componentes das extremidades sempre que um deles tem menos de
-\texttt{tam-min} pixels. Isso elimina componentes minúsculos, como ruído e textura fina, e
-reduz o número de regiões; essas uniões, porém, ignoram o predicado, e as propriedades acima
-valem para o resultado anterior a essa passada. Ela é refeita após a interseção dos canais, que
-pode criar regiões pequenas.
+implementação pública dos autores, que roda uma única vez com a distância em RGB. Depois do
+laço principal, uma nova passada pelas arestas ordenadas une os componentes das extremidades
+sempre que um deles tem menos de \texttt{tam-min} pixels, sem consultar o predicado. Isso
+elimina componentes minúsculos, como ruído e textura fina, e reduz o número de regiões; as
+propriedades acima valem para o resultado anterior a essa passada. Repetir a passada após a
+interseção dos canais, que pode criar regiões pequenas, é uma adaptação nossa.
 % TODO(#9): parâmetros usados nos experimentos (k, tam-min, vizinhança), com legenda.
 
 % TODO(#9): substituir pelos números de resultados/metricas.csv. Observações a confirmar:
