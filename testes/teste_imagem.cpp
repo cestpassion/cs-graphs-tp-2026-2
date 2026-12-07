@@ -1,5 +1,7 @@
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <string>
 #include <vector>
 
 #include "imagem/Imagem.hpp"
@@ -19,6 +21,21 @@ void testeLuminancia() {
     VERIFICA_IGUAL(cinza.largura, 1);
     // 0,299*255 + 0,587*128 + 0,114*0 = 151,38
     VERIFICA_IGUAL(static_cast<int>(cinza.valor(0, 0, 0)), 151);
+}
+
+// Luminâncias exatas terminadas em ,5 arredondam sempre para cima. Em double,
+// 0,587*36 + 0,114*12 dá 22,4999... e 0,299*5 + 0,587*17 + 0,114*9 dá 12,4999...
+void testeLuminanciaEmpates() {
+    Imagem img;
+    img.largura = 3;
+    img.altura = 1;
+    img.canais = 3;
+    img.dados = {0, 0, 250, 0, 36, 12, 5, 17, 9};  // 28,5; 22,5; 12,5
+
+    const Imagem cinza = img.emCinza();
+    VERIFICA_IGUAL(static_cast<int>(cinza.valor(0, 0, 0)), 29);
+    VERIFICA_IGUAL(static_cast<int>(cinza.valor(1, 0, 0)), 23);
+    VERIFICA_IGUAL(static_cast<int>(cinza.valor(2, 0, 0)), 13);
 }
 
 void testeValorEDefinir() {
@@ -57,6 +74,42 @@ void testarSalvarECarregar() {
     std::filesystem::remove_all("build/tmp_teste");
 }
 
+void testeSalvarRecusaDadosIncoerentes() {
+    Imagem img;
+    img.largura = 2;
+    img.altura = 2;
+    img.canais = 3;
+    const std::string caminho = "build/tmp_teste/incoerente.png";
+
+    img.dados.assign(2 * 2 * 3 - 1, 0);  // falta um byte
+    VERIFICA(!img.salvar(caminho));
+    img.dados.assign(2 * 2 * 3 + 1, 0);  // sobra um byte
+    VERIFICA(!img.salvar(caminho));
+    VERIFICA(!std::filesystem::exists(caminho));
+    std::filesystem::remove_all("build/tmp_teste");
+}
+
+void testeSalvarFalhaNaGravacao() {
+    Imagem img;
+    img.largura = 2;
+    img.altura = 1;
+    img.canais = 1;
+    img.dados = {0, 255};
+
+    std::filesystem::create_directories("build/tmp_teste");
+    std::ofstream("build/tmp_teste/arquivo") << "texto";
+    // a pasta-pai é um arquivo: create_directories falha
+    VERIFICA(!img.salvar("build/tmp_teste/arquivo/imagem.png"));
+    // o destino é uma pasta: a abertura falha
+    VERIFICA(!img.salvar("build/tmp_teste"));
+    std::filesystem::remove_all("build/tmp_teste");
+
+    // /dev/full (Linux) aceita a abertura e recusa a escrita, como um disco cheio
+    if (std::filesystem::exists("/dev/full")) {
+        VERIFICA(!img.salvar("/dev/full"));
+    }
+}
+
 void testeRgbaViraTresCanais() {
     const std::vector<std::uint8_t> rgba = {10, 20, 30, 255, 40, 50, 60, 128};
     std::filesystem::create_directories("build/tmp_teste");
@@ -76,8 +129,11 @@ void testeRgbaViraTresCanais() {
 
 int main() {
     testeLuminancia();
+    testeLuminanciaEmpates();
     testeValorEDefinir();
     testarSalvarECarregar();
+    testeSalvarRecusaDadosIncoerentes();
+    testeSalvarFalhaNaGravacao();
     testeRgbaViraTresCanais();
     return resultadoVerifica();
 }

@@ -17,7 +17,7 @@ struct Opcoes {
     std::string metricas;
     bool ajuda = false;
 
-    // Felzenswalb e Huttenlocher
+    // Felzenszwalb e Huttenlocher
     double k = 300.0;
     int tamMin = 20;
     double sigma = 0.8;
@@ -25,11 +25,13 @@ struct Opcoes {
 
     // Cousty
     std::vector<double> lambdas = {10, 20, 40, 80};
+    std::string curva;  // CSV da curva regioes x lambda (vazio: nao grava)
 
     // Image Foresting Transform
     std::string sementes;
     int gradeX = 3;
     int gradeY = 3;
+    std::string custoIFT = "max";
 
     // Arborescencia
     double lambda = 30.0;

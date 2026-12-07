@@ -26,6 +26,19 @@ double lerReal(const std::string& texto) {
     throw std::runtime_error("Numero real invalido: " + texto);
 }
 
+// converte o valor de uma opcao em real decimal finito nao negativo, citando a opcao no
+// erro; recusa o hexadecimal que lerReal aceitaria (0x10 seria lido como 16)
+double lerRealDaOpcao(const std::string& opcao, const std::string& texto) {
+    try {
+        if (texto.find_first_of("xX") == std::string::npos) {
+            return lerReal(texto);
+        }
+    } catch (const std::runtime_error&) {
+    }
+    throw std::runtime_error("Valor invalido para " + opcao + ": " + texto +
+                             " (use um numero decimal >= 0, por exemplo 30 ou 0.5)");
+}
+
 // converte um texto em inteiro positivo
 int lerInteiro(const std::string& texto) {
     try {
@@ -51,7 +64,7 @@ std::vector<double> lerLambdas(const std::string& texto) {
         std::string parte =
             texto.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio);
         if (parte.empty()) {
-            throw std::runtime_error("Lista de lambdas inalida: " + texto);
+            throw std::runtime_error("Lista de lambdas invalida: " + texto);
         }
 
         lambdas.push_back(lerReal(parte));
@@ -64,16 +77,23 @@ std::vector<double> lerLambdas(const std::string& texto) {
     return lambdas;
 }
 
-// interpreta uma grade
+// interpreta uma grade LxC (linhas x colunas, inteiros positivos)
 void lerGrade(const std::string& texto, Opcoes& op) {
-    std::size_t pos = texto.find('x');
+    const std::string erroFormato =
+        "Grade invalida: " + texto + ". Utilize o formato LxC, por exemplo 3x3";
 
+    const std::size_t pos = texto.find('x');
     if (pos == std::string::npos) {
-        throw std::runtime_error("Grade invalida. Utilize o formato 3x3");
+        throw std::runtime_error(erroFormato);
     }
 
-    op.gradeY = lerInteiro(texto.substr(0, pos));
-    op.gradeX = lerInteiro(texto.substr(pos + 1));
+    // uma parte vazia (3x, x3) ou não positiva também é erro de formato da grade
+    try {
+        op.gradeY = lerInteiro(texto.substr(0, pos));
+        op.gradeX = lerInteiro(texto.substr(pos + 1));
+    } catch (const std::runtime_error&) {
+        throw std::runtime_error(erroFormato);
+    }
 }
 
 // Verifica se uma opcao pertence ao metodo escolhido
@@ -122,11 +142,11 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
         bool informouGrade = false;
         bool informouSementes = false;
 
-        // percorre as opceos informadas
+        // percorre as opcoes informadas
         for (int i = 3; i < argc; i++) {
             std::string opcao = argv[i];
 
-            // obtem o arguemnto seguinte
+            // obtem o argumento seguinte
             auto proximoValor = [&]() -> std::string {
                 if (i + 1 >= argc || std::string(argv[i + 1]).rfind("--", 0) == 0) {
                     throw std::runtime_error("Valor ausente para " + opcao);
@@ -205,6 +225,11 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
                 op.lambdas = lerLambdas(proximoValor());
             }
 
+            else if (opcao == "--curva") {
+                exigirMetodo(op, "cousty", opcao);
+                op.curva = proximoValor();
+            }
+
             // Image Foresting Transform
             else if (opcao == "--sementes") {
                 exigirMetodo(op, "ift", opcao);
@@ -218,15 +243,23 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
                 informouGrade = true;
             }
 
+            else if (opcao == "--custo") {
+                exigirMetodo(op, "ift", opcao);
+                op.custoIFT = proximoValor();
+                if (op.custoIFT != "max" && op.custoIFT != "soma") {
+                    throw std::runtime_error("Custo da IFT deve ser max ou soma");
+                }
+            }
+
             // Arborescencia
             else if (opcao == "--lambda") {
                 exigirMetodo(op, "arborescencia", opcao);
-                op.lambda = lerReal(proximoValor());
+                op.lambda = lerRealDaOpcao(opcao, proximoValor());
             }
 
             else if (opcao == "--alfa") {
                 exigirMetodo(op, "arborescencia", opcao);
-                op.alfa = lerReal(proximoValor());
+                op.alfa = lerRealDaOpcao(opcao, proximoValor());
             }
 
             // Opcao desconhecida
@@ -245,7 +278,7 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
         }
 
         if (informouSementes && !arquivoExiste(op.sementes)) {
-            throw std::runtime_error("Arquivo de sementes inexistentes: " + op.sementes);
+            throw std::runtime_error("Arquivo de sementes inexistente: " + op.sementes);
         }
 
         return op;
@@ -264,14 +297,14 @@ void mostrarAjuda() {
                  "  fh             Felzenszwalb e Huttenlocher\n"
                  "  cousty         Segmentacao hierarquica\n"
                  "  ift            Image Foresting Transform\n"
-                 "  arborescencia  Grafo direcionado\n"
+                 "  arborescencia  Arborescencia geradora minima (grafo direcionado)\n"
                  "\n"
                  "Opcoes comuns:\n"
                  "  --modo cinza|cor       (padrao: cor)\n"
                  "  --vizinhanca 4|8       (padrao: 8)\n"
                  "  --saida <pasta>        (padrao: saida)\n"
-                 "  --mediana              (padrao: desativado)\n"
-                 "  --metricas <csv>       (padrao: nenhum)\n"
+                 "  --mediana              (padrao: desativado; nao vale no copia)\n"
+                 "  --metricas <csv>       (padrao: nenhum; nao vale no copia)\n"
                  "  --ajuda                Exibe esta ajuda\n"
                  "\n"
                  "Opcoes de fh:\n"
@@ -282,12 +315,18 @@ void mostrarAjuda() {
                  "\n"
                  "Opcoes de cousty:\n"
                  "  --lambdas <lista>      (padrao: 10,20,40,80)\n"
+                 "  --curva <csv>          Acrescenta a curva regioes x lambda, com\n"
+                 "                         lambda = 0..255, da mesma MST e sem figuras.\n"
+                 "                         Colunas: imagem,modo,vizinhanca,mediana,lambda,\n"
+                 "                         regioes (mediana: 0 ou 1) (padrao: nenhum)\n"
                  "\n"
                  "Opcoes de ift:\n"
                  "  --sementes <csv>       Arquivo de sementes\n"
                  "  --grade LxC            (padrao: 3x3)\n"
+                 "  --custo max|soma       (padrao: max)\n"
                  "\n"
                  "Opcoes de arborescencia:\n"
-                 "  --lambda <real>        (padrao: 30)\n"
-                 "  --alfa <real>          (padrao: 1.0)\n";
+                 "  --lambda <real>        Custo do arco da raiz virtual (padrao: 30)\n"
+                 "  --alfa <real>          Peso da subida de intensidade, 0 = simetrico\n"
+                 "                         (padrao: 1.0)\n";
 }
