@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -60,6 +62,24 @@ void testeCaminhoSaida() {
         VERIFICA(
             lancaInvalido([&] { caminhoSaida("resultados", "flor", "fh", false, "k300", ruim); }));
     }
+}
+
+void testeGaussianaIdentidade() {
+    // Imagem NÃO constante: σ ≤ 0 devolve uma cópia exata; σ > 0 altera os valores.
+    Imagem img{5, 4, 3, std::vector<std::uint8_t>(5 * 4 * 3)};
+    for (std::size_t i = 0; i < img.dados.size(); ++i) {
+        img.dados[i] = static_cast<std::uint8_t>((i * 37 + 11) % 256);
+    }
+    const Imagem copia = suavizacaoGaussiana(img, 0);
+    VERIFICA(copia.dados == img.dados);
+    VERIFICA_IGUAL(copia.canais, 3);
+    VERIFICA(suavizacaoGaussiana(img, -1).dados == img.dados);
+    VERIFICA(suavizacaoGaussiana(img, 0.8).dados != img.dados);
+    VERIFICA(
+        lancaInvalido([&] { suavizacaoGaussiana(img, std::numeric_limits<double>::quiet_NaN()); }));
+    VERIFICA(
+        lancaInvalido([&] { suavizacaoGaussiana(img, std::numeric_limits<double>::infinity()); }));
+    VERIFICA(lancaInvalido([&] { suavizacaoGaussiana(img, 1e4); }));
 }
 
 // Valor de cinza do pixel i (os 3 canais têm de ser iguais; -1 se não forem).
@@ -184,6 +204,7 @@ void testeMedicao() {
 int main() {
     testeTextoNumero();
     testeCaminhoSaida();
+    testeGaussianaIdentidade();
     Imagem img{3, 3, 1, std::vector<std::uint8_t>(9, 42)};
     VERIFICA(suavizacaoGaussiana(img, 0).dados == img.dados);
     VERIFICA(suavizacaoGaussiana(img, 0.8).dados == img.dados);

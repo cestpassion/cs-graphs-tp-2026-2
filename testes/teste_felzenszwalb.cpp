@@ -265,6 +265,45 @@ void testeSoUmCanalMuda() {
     }
 }
 
+void testeCanaisMesmaTriplaDistante() {
+    // Faixa T no topo (y = 0), F na base (y = 4) e, no meio, L (x < 3), M (3 ≤ x < 6) e R:
+    //   canal R: T, L e R valem 0; M e F valem 200   → L e R ligados por T;
+    //   canal G: F, L e R valem 0; M e T valem 200   → L e R ligados por F;
+    //   canal B: constante.
+    // L e R têm a mesma tripla de rótulos, mas não são vizinhos nem ligados por pixels da
+    // mesma tripla: a interseção os deixa em regiões diferentes (T, L, M, R e F).
+    const int largura = 9, altura = 5;
+    Imagem img = imagemConstante(largura, altura, 3, 100);
+    for (int y = 0; y < altura; ++y) {
+        for (int x = 0; x < largura; ++x) {
+            const bool t = y == 0, f = y == altura - 1;
+            const bool m = !t && !f && x >= 3 && x < 6;
+            img.definir(x, y, 0, m || f ? 200 : 0);
+            img.definir(x, y, 1, m || t ? 200 : 0);
+        }
+    }
+    ParametrosFH p;
+    p.sigma = 0;
+    p.k = 100;
+    p.tamanhoMinimo = 1;
+    p.cor = EstrategiaCor::Canais;
+
+    const int l = indice(1, 2, largura), r = indice(7, 2, largura);
+    for (int c = 0; c < 3; ++c) {
+        const GrafoImagem gCanal =
+            construirGrafo(largura, altura, Vizinhanca::Oito, [&img, c](int a, int b) {
+                return pesoCinza(img.dados[static_cast<std::size_t>(a) * 3 + c],
+                                 img.dados[static_cast<std::size_t>(b) * 3 + c]);
+            });
+        const Rotulos rc = felzenszwalb(gCanal, p.k, p.tamanhoMinimo);
+        VERIFICA_IGUAL(rc[l], rc[r]);  // mesma tripla
+    }
+    const Rotulos resultado = segmentarFH(img, Vizinhanca::Oito, p);
+    VERIFICA(resultado[l] != resultado[r]);
+    VERIFICA_IGUAL(numRegioes(resultado), 5);
+    VERIFICA(regioesConexas(construirGrafo(img, Vizinhanca::Oito), resultado));
+}
+
 void testePropriedadesGerais() {
     for (int canais : {1, 3}) {
         const Imagem img = imagemAleatoria(64, 48, canais, 2026 + canais);
@@ -360,6 +399,7 @@ int main() {
     testeConstante();
     testeDuasMetades();
     testeSoUmCanalMuda();
+    testeCanaisMesmaTriplaDistante();
     testePropriedadesGerais();
     testeGrafoNaoMuda();
     testeCorrelacaoComCousty();
