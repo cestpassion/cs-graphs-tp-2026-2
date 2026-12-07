@@ -231,7 +231,7 @@ Cada issue de método inclui a escrita da subseção correspondente do relatóri
 3. Abra o PR para `develop` preenchendo o template, com `Closes #<nº>`. Ele só entra com o CI verde e a revisão de um colega. Depois do merge, feche a issue à mão: o GitHub só fecha issues sozinho em PRs para a `main`.
 4. Integre pelo menos uma vez por dia.
 
-`main` é a branch padrão e recebe apenas a versão entregue; o desenvolvimento acontece em `develop`. **Code freeze em 07/12 às 8:00**: depois disso, só correções.
+`main` é a branch padrão e recebe apenas a versão entregue; o desenvolvimento acontece em `develop`. **Code freeze em 07/12 às 18:00**: depois disso, só correções.
 
 ## Referências
 
