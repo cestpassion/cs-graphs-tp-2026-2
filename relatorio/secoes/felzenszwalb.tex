@@ -6,12 +6,15 @@
 O método de Felzenszwalb e Huttenlocher~\cite{felzenszwalb2004} decide se há fronteira entre
 dois componentes $C_1$ e $C_2$ comparando a diferença \emph{entre} eles,
 $\mathrm{Dif}(C_1, C_2)$, o menor peso de aresta que os liga, com a variação \emph{dentro} de
-cada um, $\mathrm{Int}(C)$, o maior peso da árvore geradora mínima de $C$. Há fronteira quando
-$\mathrm{Dif}(C_1, C_2) > \mathrm{MInt}(C_1, C_2) = \min\left(\mathrm{Int}(C_1) + \tau(C_1),\,
-\mathrm{Int}(C_2) + \tau(C_2)\right)$, com $\tau(C) = k / |C|$. Como um componente unitário tem
-$\mathrm{Int}(C) = 0$, a tolerância $\tau$ exige evidência mais forte para separar componentes
-pequenos, e $k$ funciona como uma escala de observação: valores maiores favorecem regiões
-maiores, sem impor um tamanho mínimo~\cite{felzenszwalb2004}.
+cada um, $\mathrm{Int}(C)$, o maior peso da árvore geradora mínima de $C$. Os dois componentes
+podem ser unidos quando $\mathrm{Dif}(C_1, C_2) \le \mathrm{MInt}(C_1, C_2) =
+\min\left(\mathrm{Int}(C_1) + \tau(C_1),\, \mathrm{Int}(C_2) + \tau(C_2)\right)$, com
+$\tau(C) = k / |C|$; caso contrário, há evidência de fronteira entre eles. Como um componente
+unitário tem $\mathrm{Int}(C) = 0$, a tolerância $\tau$ exige evidência mais forte para separar
+componentes pequenos e diminui à medida que o componente cresce. Assim, $k$ define uma escala
+de observação: valores maiores favorecem regiões maiores, mas não impõem um tamanho mínimo,
+pois uma região pequena sobrevive quando a diferença para as vizinhas é
+grande~\cite{felzenszwalb2004}.
 
 O algoritmo percorre as arestas em ordem não decrescente de peso e une os componentes das
 extremidades sempre que o predicado não indica fronteira: é o laço do algoritmo de Kruskal com
@@ -32,14 +35,20 @@ Seguindo o artigo, a imagem é suavizada por uma gaussiana com $\sigma = 0{,}8$ 
 dos pesos e, em cor, o algoritmo roda uma vez por canal R, G e B: dois pixels vizinhos ficam na
 mesma região somente se estão juntos nas três segmentações~\cite{felzenszwalb2004}. Como
 variação, a estratégia \texttt{rgb} roda uma única vez com o peso de cor da
-Seção~\ref{sec:modelagem}. Por fim, uma nova passada pelas arestas ordenadas une componentes com
-menos de \texttt{tam-min} pixels, o que também é refeito após a interseção dos canais, que pode
-criar regiões pequenas.
-% TODO (#9): parâmetros usados nos experimentos (k, tam-min, vizinhança), com legenda.
+Seção~\ref{sec:modelagem}. O tamanho mínimo de região não está no texto do artigo: vem da
+implementação pública dos autores. Depois do laço principal, uma nova passada pelas arestas
+ordenadas une os componentes das extremidades sempre que um deles tem menos de
+\texttt{tam-min} pixels. Isso elimina componentes minúsculos, como ruído e textura fina, e
+reduz o número de regiões; essas uniões, porém, ignoram o predicado, e as propriedades acima
+valem para o resultado anterior a essa passada. Ela é refeita após a interseção dos canais, que
+pode criar regiões pequenas.
+% TODO(#9): parâmetros usados nos experimentos (k, tam-min, vizinhança), com legenda.
 
-% TODO (#9): substituir pelos números de resultados/metricas.csv. Observações a confirmar:
-% (i) a interseção dos canais produz bem mais regiões que rgb e que cinza com o mesmo k
-% (coffee, k = 300: canais > rgb > cinza nos testes da issue #4);
+% TODO(#9): substituir pelos números de resultados/metricas.csv. Observações a confirmar:
+% (i) com o mesmo k, a interseção dos canais produz bem mais regiões que cinza, e cinza mais
+% que rgb (coffee, k = 300, tam-min 20, σ = 0,8, vizinhança 8: canais 1940, cinza 517 e
+% rgb 335 regiões; a mesma ordem vale para astronaut e chelsea com k = 100, 300 e 1000);
 % (ii) na imagem isoluminante, cinza dá 1 região e rgb ou canais separam as metades; com
 % σ = 0,8 a borda nítida vira uma rampa de poucas colunas que sobrevivem como faixas
-% estreitas, as "regiões de fronteira" descritas no artigo (Seção 5); com σ = 0 são 2 regiões.
+% estreitas, as "regiões de fronteira" descritas no artigo (Seção 5): são 6 regiões em rgb e
+% em canais; com σ = 0 são 2 regiões.
