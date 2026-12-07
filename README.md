@@ -59,8 +59,7 @@ A IFT é a única exceção à regra dos `Rotulos` contíguos: cada pixel guarda
 │   └── sementes/         # sementes da IFT, uma lista por imagem
 ├── docs/                 # enunciado e material de estudo
 │   └── artigos/          # artigos de referência do enunciado
-├── relatorio/            # relatório em LaTeX, modelo JBCS: main.tex, referencias.bib, o PDF e o zip para o Overleaf
-│   └── figuras/          # figuras usadas no relatório
+├── relatorio/            # relatório (modelo JBCS): o PDF final e o projeto LaTeX em zip, para o Overleaf
 ├── resultados/           # saídas oficiais dos experimentos e métricas
 ├── scripts/              # automação dos experimentos
 ├── src/
@@ -94,7 +93,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 - Compilador C++17: **GCC ≥ 9** ou Clang ≥ 10.
   - Windows: MinGW-w64 recente, via [MSYS2](https://www.msys2.org/) ou [WinLibs](https://winlibs.com/). Versões antigas do MinGW (GCC 6.x) não suportam C++17 completo.
 - `make` (no Windows, `mingw32-make`).
-- LaTeX com **XeLaTeX**, porque o modelo JBCS usa `fontspec`. No Overleaf: _Menu → Compiler → XeLaTeX_.
+- LaTeX com **XeLaTeX**, porque o modelo JBCS usa `fontspec`. Os fontes do relatório (`main.tex`, `referencias.bib`, `figuras/` e os arquivos do modelo) estão em `relatorio/TP_de_Grafos___Segmentação_de_Imagens.zip`. No Overleaf: _New Project → Upload Project_ com o zip e _Menu → Compiler → XeLaTeX_. Localmente: extraia o zip e rode `latexmk -xelatex main.tex`.
 
 ## Uso
 
@@ -181,7 +180,7 @@ Há também três execuções extras para comentar no relatório:
 
 O script termina com erro se faltar saída em `cinza/` ou `cor/` de algum método ou se duas execuções tiverem o mesmo nome.
 
-Depois, `python3 scripts/figuras.py` (requer Pillow) regenera `resultados/README.md`, com todos os números calculados dos resultados, e prepara o material do relatório em `relatorio/figuras/`, sem rodar nenhum método:
+Depois, `python3 scripts/figuras.py` (requer Pillow) regenera `resultados/README.md`, com todos os números calculados dos resultados, e prepara o material do relatório em `relatorio/figuras/`, sem rodar nenhum método. Essa pasta não é versionada: é a pasta `figuras/` do projeto do Overleaf, e substitui a do zip quando os resultados mudam. Ela contém:
 
 - os painéis usados, já reduzidos;
 - a curva regiões × λ para o pgfplots;
