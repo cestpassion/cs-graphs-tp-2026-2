@@ -101,20 +101,30 @@ Imagem contornos(const Rotulos& r, const Imagem& original) {
 }
 Imagem mapaEmCinza(const std::vector<double>& valores, int largura, int altura) {
     verificarDimensoes(largura, altura, valores.size());
-    double minimo = std::numeric_limits<double>::infinity(), maximo = -minimo;
-    for (double v : valores)
+    const double infinito = std::numeric_limits<double>::infinity();
+    double minimo = infinito, maximo = -infinito;
+    for (double v : valores) {
         if (std::isfinite(v)) {
             minimo = std::min(minimo, v);
             maximo = std::max(maximo, v);
         }
+    }
+    // Metade da amplitude: finita mesmo quando maximo − minimo estoura (ex.: −1e308 e 1e308).
+    // Sem valores finitos ela é −∞, e o ramo da normalização nunca é usado.
+    const double meiaAmplitude = maximo / 2 - minimo / 2;
     Imagem saida{largura, altura, 3, std::vector<std::uint8_t>(valores.size() * 3)};
     for (std::size_t i = 0; i < valores.size(); ++i) {
-        std::uint8_t v = 0;
-        if (std::isfinite(valores[i]) && maximo > minimo)
-            v = static_cast<std::uint8_t>(
-                std::lround(255 * ((valores[i] - minimo) / (maximo - minimo))));
-        for (int c = 0; c < 3; ++c)
-            saida.dados[i * 3 + c] = v;
+        const double v = valores[i];
+        std::uint8_t cinza = 0;  // −∞, NaN e mapa constante
+        if (v == infinito) {
+            cinza = 255;
+        } else if (std::isfinite(v) && meiaAmplitude > 0) {
+            const double t = (v / 2 - minimo / 2) / meiaAmplitude;
+            cinza = static_cast<std::uint8_t>(std::lround(255 * std::clamp(t, 0.0, 1.0)));
+        }
+        for (int c = 0; c < 3; ++c) {
+            saida.dados[i * 3 + c] = cinza;
+        }
     }
     return saida;
 }

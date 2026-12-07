@@ -14,7 +14,11 @@ Imagem coresAleatorias(const Rotulos& r, int largura, int altura, unsigned semen
 Imagem corMedia(const Rotulos& r, const Imagem& original);
 // Marca fronteiras com vizinhos à direita e abaixo.
 Imagem contornos(const Rotulos& r, const Imagem& original);
-// Normaliza valores finitos; não finitos são pretos.
+// Mapa de valores por pixel (saliência, custos da IFT) em tons de cinza, com 3 canais
+// iguais. Os valores finitos são levados linearmente de [mín, máx] (calculados só sobre os
+// finitos) para [0, 255]; um mapa constante fica todo em 0. +inf vira 255 (branco, "além do
+// máximo"); −inf e NaN viram 0. A normalização não estoura mesmo quando máx − mín não é
+// representável em double.
 Imagem mapaEmCinza(const std::vector<double>& valores, int largura, int altura);
 // Desenha um quadrado por semente na imagem.
 Imagem desenharSementes(const Imagem& original, const std::vector<Semente>& sementes);

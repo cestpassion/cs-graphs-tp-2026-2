@@ -58,6 +58,40 @@ void testeCaminhoSaida() {
     }
 }
 
+// Valor de cinza do pixel i (os 3 canais têm de ser iguais; -1 se não forem).
+int cinzaDoPixel(const Imagem& img, int i) {
+    const int x = i % img.largura, y = i / img.largura;
+    const int v = img.valor(x, y, 0);
+    return img.valor(x, y, 1) == v && img.valor(x, y, 2) == v ? v : -1;
+}
+
+void testeMapaEmCinza() {
+    const double inf = std::numeric_limits<double>::infinity();
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    // Finitos normalizados por mín..máx dos finitos; +inf branco; −inf e NaN pretos.
+    const Imagem m = mapaEmCinza({1, 2, 1.5, inf, -inf, nan}, 3, 2);
+    VERIFICA_IGUAL(m.canais, 3);
+    VERIFICA_IGUAL(m.dados.size(), static_cast<std::size_t>(3 * 2 * 3));
+    const int esperado[] = {0, 255, 128, 255, 0, 0};
+    for (int i = 0; i < 6; ++i) {
+        VERIFICA_IGUAL(cinzaDoPixel(m, i), esperado[i]);
+    }
+    // Constante: sem divisão por zero, tudo em 0; +inf continua branco.
+    const Imagem constante = mapaEmCinza({3, 3, inf}, 3, 1);
+    VERIFICA_IGUAL(cinzaDoPixel(constante, 0), 0);
+    VERIFICA_IGUAL(cinzaDoPixel(constante, 1), 0);
+    VERIFICA_IGUAL(cinzaDoPixel(constante, 2), 255);
+    // Amplitude que estoura em double (1e308 − (−1e308) = inf).
+    const Imagem extremos = mapaEmCinza({-1e308, 1e308, 0}, 3, 1);
+    VERIFICA_IGUAL(cinzaDoPixel(extremos, 0), 0);
+    VERIFICA_IGUAL(cinzaDoPixel(extremos, 1), 255);
+    VERIFICA_IGUAL(cinzaDoPixel(extremos, 2), 128);
+    // Nenhum valor finito.
+    const Imagem naoFinitos = mapaEmCinza({inf, nan}, 2, 1);
+    VERIFICA_IGUAL(cinzaDoPixel(naoFinitos, 0), 255);
+    VERIFICA_IGUAL(cinzaDoPixel(naoFinitos, 1), 0);
+}
+
 void testeMedicao() {
     const auto caminho = std::filesystem::path("build") / "teste_metricas.csv";
     std::filesystem::remove(caminho);
@@ -132,12 +166,7 @@ int main() {
     auto b = coresAleatorias(r, 3, 3);
     VERIFICA(a.dados == b.dados);
     VERIFICA_IGUAL(a.canais, 3);
-    auto m = mapaEmCinza({1, 2, std::numeric_limits<double>::infinity()}, 3, 1);
-    VERIFICA_IGUAL(m.valor(0, 0, 0), 0);
-    VERIFICA_IGUAL(m.valor(1, 0, 0), 255);
-    VERIFICA_IGUAL(m.valor(2, 0, 0), 0);
-    auto constante = mapaEmCinza({3, 3}, 2, 1);
-    VERIFICA_IGUAL(constante.valor(0, 0, 0), 0);
+    testeMapaEmCinza();
     auto sementes = desenharSementes(img, {{0, 0, 1}});
     VERIFICA_IGUAL(sementes.canais, 3);
     VERIFICA(sementes.valor(0, 0, 0) != 42 || sementes.valor(0, 0, 1) != 42);
