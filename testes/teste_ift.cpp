@@ -553,15 +553,64 @@ FlorestaGeradoraEnraizada florestaGeradoraEnraizada(const GrafoImagem& g,
     return {gargalo, rotulo};
 }
 
+// Contagem de um grupo de configurações na ligação com a MST. falhas conta os pixels em que
+// a IFT contradiz a floresta geradora (deve ficar em 0).
 struct ContagemMst {
     int configuracoes = 0;
     long long pixels = 0;
     long long rotulosDiferentes = 0;
+    long long falhas = 0;
 };
 
-// Compara a IFT (f_max) com a floresta geradora mínima enraizada num grafo: o custo é o
-// gargalo em TODO pixel, e um rótulo só pode diferir se o pixel empata, isto é, se as
-// sementes do rótulo da floresta geradora também o alcançam com o mesmo custo C_IFT(t).
+// Custo f_max de t partindo só das sementes de um rótulo (+inf se nenhuma tem esse rótulo).
+double custoSoDoRotulo(const ListaAdjacencia& adj, int largura,
+                       const std::vector<Semente>& sementes, int rotulo, int t) {
+    std::vector<Semente> doRotulo;
+    for (const Semente& s : sementes) {
+        if (s.rotulo == rotulo) {
+            doRotulo.push_back(s);
+        }
+    }
+    return doRotulo.empty() ? std::numeric_limits<double>::infinity()
+                            : ift(adj, largura, doRotulo).custo[t];
+}
+
+// Segue P a partir de t: o caminho deve terminar numa semente de rótulo L(t) e custar C(t)
+// (o maior peso dos arcos (P(u), u) percorridos). Pixel inalcançável: custo +inf, sem
+// predecessor e rótulo -1.
+bool caminhoDePCoerente(const ListaAdjacencia& adj, int largura,
+                        const std::vector<Semente>& sementes, const FlorestaOtima& floresta,
+                        int t) {
+    if (std::isinf(floresta.custo[t])) {
+        return floresta.predecessor[t] == -1 && floresta.rotulo[t] == -1;
+    }
+    double custo = 0.0;
+    int u = t;
+    for (std::size_t passos = 0; floresta.predecessor[u] != -1; ++passos) {
+        if (passos >= adj.size()) {
+            return false;  // ciclo em P
+        }
+        const int pai = floresta.predecessor[u];
+        double peso = std::numeric_limits<double>::infinity();
+        for (const Vizinho& v : adj[pai]) {
+            if (v.vertice == u) {
+                peso = std::min(peso, v.peso);
+            }
+        }
+        custo = std::max(custo, peso);
+        u = pai;
+    }
+    const auto raiz = std::find_if(sementes.begin(), sementes.end(), [&](const Semente& s) {
+        return indice(s.x, s.y, largura) == u;
+    });
+    return raiz != sementes.end() && raiz->rotulo == floresta.rotulo[t] &&
+           custo == floresta.custo[t];
+}
+
+// Compara a IFT (f_max) com a floresta geradora mínima enraizada num grafo. Em TODO pixel t:
+// C_IFT(t) é o gargalo, e o caminho de P leva a uma semente de rótulo L(t) com custo C(t).
+// Um rótulo só pode diferir num empate, conferido dos dois lados: as sementes do rótulo da
+// IFT e as do rótulo da floresta geradora alcançam t, cada grupo sozinho, com custo C_IFT(t).
 void compararComFlorestaGeradora(const GrafoImagem& g, const std::vector<Semente>& sementes,
                                  ContagemMst& contagem) {
     const ListaAdjacencia adj = listaAdjacencia(g);
@@ -570,33 +619,41 @@ void compararComFlorestaGeradora(const GrafoImagem& g, const std::vector<Semente
     ++contagem.configuracoes;
     for (int t = 0; t < g.numVertices(); ++t) {
         ++contagem.pixels;
-        VERIFICA_IGUAL(floresta.custo[t], mst.gargalo[t]);
-        if (floresta.rotulo[t] == mst.rotulo[t]) {
-            continue;
+        const bool custoIgual = floresta.custo[t] == mst.gargalo[t];
+        const bool caminhoCoerente = caminhoDePCoerente(adj, g.largura, sementes, floresta, t);
+        VERIFICA(custoIgual);
+        VERIFICA(caminhoCoerente);
+        bool empate = true;
+        if (floresta.rotulo[t] != mst.rotulo[t]) {
+            ++contagem.rotulosDiferentes;
+            const double custo = floresta.custo[t];
+            const bool empateIft =
+                custoSoDoRotulo(adj, g.largura, sementes, floresta.rotulo[t], t) == custo;
+            const bool empateMst =
+                custoSoDoRotulo(adj, g.largura, sementes, mst.rotulo[t], t) == custo;
+            VERIFICA(empateIft);
+            VERIFICA(empateMst);
+            empate = empateIft && empateMst;
         }
-        ++contagem.rotulosDiferentes;
-        std::vector<Semente> doRotuloDaMst;
-        for (const Semente& s : sementes) {
-            if (s.rotulo == mst.rotulo[t]) {
-                doRotuloDaMst.push_back(s);
-            }
-        }
-        VERIFICA(!doRotuloDaMst.empty());
-        if (!doRotuloDaMst.empty()) {
-            VERIFICA_IGUAL(ift(adj, g.largura, doRotuloDaMst).custo[t], floresta.custo[t]);
+        if (!custoIgual || !caminhoCoerente || !empate) {
+            ++contagem.falhas;
         }
     }
 }
 
 // Sementes em posições distintas, com rótulos sorteados em 1..numRotulos (vários pixels
-// podem ter o mesmo rótulo).
+// podem ter o mesmo rótulo). O embaralhamento é um Fisher-Yates próprio: o padrão fixa a
+// sequência do mt19937, mas não o algoritmo de std::shuffle, e assim as configurações (e a
+// contagem impressa na ligação com a MST) são as mesmas com qualquer biblioteca padrão.
 std::vector<Semente> sementesAleatorias(int largura, int altura, int quantidade, int numRotulos,
                                         std::mt19937& gerador) {
     std::vector<int> pixels(static_cast<std::size_t>(largura) * altura);
     for (std::size_t i = 0; i < pixels.size(); ++i) {
         pixels[i] = static_cast<int>(i);
     }
-    std::shuffle(pixels.begin(), pixels.end(), gerador);
+    for (std::size_t i = pixels.size(); i > 1; --i) {
+        std::swap(pixels[i - 1], pixels[gerador() % i]);
+    }
     std::vector<Semente> sementes;
     for (int i = 0; i < quantidade && i < static_cast<int>(pixels.size()); ++i) {
         const int rotulo = 1 + static_cast<int>(gerador() % static_cast<unsigned>(numRotulos));
@@ -607,7 +664,9 @@ std::vector<Semente> sementesAleatorias(int largura, int altura, int quantidade,
 
 void testeLigacaoComFlorestaGeradoraMinima() {
     std::mt19937 gerador(2026);
-    ContagemMst contagem;
+    // Grupos: imagens com valores 0..3, imagens com valores 0..255 e grafos quaisquer.
+    ContagemMst contagens[3];
+    const char* const grupos[3] = {"imagens 0..3", "imagens 0..255", "grafos quaisquer"};
 
     // Imagens pequenas aleatórias, em cinza e em cor, vizinhança 4 e 8. Valores em 0..3
     // provocam muitos empates de peso; em 0..255, poucos.
@@ -625,7 +684,7 @@ void testeLigacaoComFlorestaGeradoraMinima() {
         const int quantidade = 1 + static_cast<int>(gerador() % 5);
         compararComFlorestaGeradora(construirGrafo(img, viz),
                                     sementesAleatorias(largura, altura, quantidade, 3, gerador),
-                                    contagem);
+                                    contagens[i % 2]);
     }
 
     // Grafos aleatórios quaisquer (largura n, altura 1), às vezes desconexos: o pixel que
@@ -643,12 +702,26 @@ void testeLigacaoComFlorestaGeradoraMinima() {
             }
         }
         const int quantidade = 1 + static_cast<int>(gerador() % 4);
-        compararComFlorestaGeradora(g, sementesAleatorias(n, 1, quantidade, 2, gerador), contagem);
+        compararComFlorestaGeradora(g, sementesAleatorias(n, 1, quantidade, 2, gerador),
+                                    contagens[2]);
     }
 
-    std::cout << "Ligacao com a MST: " << contagem.configuracoes << " configuracoes, "
-              << contagem.pixels << " pixels, " << contagem.rotulosDiferentes
-              << " rotulos diferentes (todos em empates de custo)\n";
+    // "Todos em empates" só é impresso se nenhuma verificação acima falhou.
+    ContagemMst total;
+    for (int i = 0; i < 3; ++i) {
+        std::cout << "  " << grupos[i] << ": " << contagens[i].configuracoes << " configuracoes, "
+                  << contagens[i].pixels << " pixels, " << contagens[i].rotulosDiferentes
+                  << " rotulos diferentes\n";
+        total.configuracoes += contagens[i].configuracoes;
+        total.pixels += contagens[i].pixels;
+        total.rotulosDiferentes += contagens[i].rotulosDiferentes;
+        total.falhas += contagens[i].falhas;
+    }
+    std::cout << "Ligacao com a MST: " << total.configuracoes << " configuracoes, " << total.pixels
+              << " pixels, " << total.rotulosDiferentes << " rotulos diferentes ("
+              << (total.falhas == 0 ? std::string("todos em empates de custo")
+                                    : std::to_string(total.falhas) + " pixels com falha")
+              << ")\n";
 }
 
 // A IFT usa só os arcos (s, t) de adj[s]; com uma lista não simétrica (grafo direcionado),
