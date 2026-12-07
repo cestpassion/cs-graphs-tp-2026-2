@@ -253,10 +253,18 @@ void testePropriedadesAleatorias() {
                 }
             }
 
-            // sal ≤ w em toda aresta.
+            // sal ≤ w em toda aresta: Ψ(w) ≤ w (Propriedade 3 do artigo).
             for (std::size_t i = 0; i < g.arestas.size(); ++i) {
                 VERIFICA(sal[i] <= g.arestas[i].peso);
             }
+
+            // Ψ é idempotente (Propriedade 3): a saliência do mapa de saliência é ele mesmo,
+            // isto é, Φ(QFZ(G, s)) = s para s = Ψ(w) (Eq. 8).
+            GrafoImagem gSal = g;
+            for (std::size_t i = 0; i < gSal.arestas.size(); ++i) {
+                gSal.arestas[i].peso = sal[i];
+            }
+            VERIFICA(mapaSaliencia(gSal, arvoreDeParticoes(kruskal(gSal))) == sal);
 
             // sal = w nas arestas da MST.
             const std::vector<double> salMst =
