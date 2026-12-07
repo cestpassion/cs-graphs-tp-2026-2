@@ -24,7 +24,7 @@ void testeConjuntosDisjuntos() {
         VERIFICA_IGUAL(conjuntos.tamanho(x), 1);
     }
 
-    // numConjuntos diminui de um em um a cada uniao de conjuntos diferentes.
+    // numConjuntos diminui de um em um a cada união de conjuntos diferentes.
     const int raizUniao = conjuntos.unir(0, 1);
     VERIFICA_IGUAL(conjuntos.numConjuntos(), 5);
     VERIFICA_IGUAL(conjuntos.raiz(0), raizUniao);
@@ -38,7 +38,7 @@ void testeConjuntosDisjuntos() {
     VERIFICA_IGUAL(conjuntos.raiz(0), conjuntos.raiz(2));
     VERIFICA_IGUAL(conjuntos.tamanho(3), 4);
 
-    // Unir elementos que ja estao juntos nao muda nada.
+    // Unir elementos que já estão juntos não muda nada.
     const int raizAntes = conjuntos.raiz(0);
     VERIFICA_IGUAL(conjuntos.unir(0, 3), raizAntes);
     VERIFICA_IGUAL(conjuntos.numConjuntos(), 3);
@@ -48,7 +48,7 @@ void testeConjuntosDisjuntos() {
     VERIFICA_IGUAL(conjuntos.tamanho(5), 1);
 }
 
-// A compressao de caminho e iterativa: uma cadeia enorme nao pode estourar a pilha.
+// A compressão de caminho é iterativa: uma cadeia enorme não pode estourar a pilha.
 void testeConjuntosDisjuntosCadeiaGrande() {
     const int n = 1000000;
     ConjuntosDisjuntos conjuntos(n);
@@ -87,7 +87,7 @@ void testeFilaEmpateFifo() {
     fila.inserir(1, 3);
 
     VERIFICA_IGUAL(fila.extrair(custoAtual).second, 3);  // menor custo primeiro
-    VERIFICA_IGUAL(fila.extrair(custoAtual).second, 2);  // empate: ordem de insercao
+    VERIFICA_IGUAL(fila.extrair(custoAtual).second, 2);  // empate: ordem de inserção
     VERIFICA_IGUAL(fila.extrair(custoAtual).second, 0);
     VERIFICA_IGUAL(fila.extrair(custoAtual).second, 1);
     VERIFICA(fila.vazia());
@@ -99,7 +99,7 @@ void testeFilaIgnoraEntradasDesatualizadas() {
     fila.inserir(10, 0);
     fila.inserir(20, 1);
 
-    custoAtual[1] = 5;   // o vertice 1 melhorou...
+    custoAtual[1] = 5;   // o vértice 1 melhorou...
     fila.inserir(5, 1);  // ...e foi reinserido; a entrada com custo 20 ficou velha
 
     const auto primeiro = fila.extrair(custoAtual);
@@ -110,14 +110,14 @@ void testeFilaIgnoraEntradasDesatualizadas() {
     VERIFICA_IGUAL(segundo.first, 10.0);
     VERIFICA_IGUAL(segundo.second, 0);
 
-    // Sobrou so a entrada velha (20, vertice 1): e descartada.
+    // Sobrou só a entrada velha (20, vértice 1): é descartada.
     VERIFICA_IGUAL(fila.extrair(custoAtual).second, -1);
     VERIFICA(fila.vazia());
 }
 
 // Auxiliares do Kruskal
 
-// Grafo com n vertices dispostos em uma linha (so importa largura * altura = n).
+// Grafo com n vértices dispostos em uma linha (só importa largura * altura = n).
 GrafoImagem criarGrafo(int numVertices, const std::vector<Aresta>& arestas) {
     GrafoImagem g;
     g.largura = numVertices;
@@ -147,10 +147,10 @@ bool pesosNaoDecrescentes(const std::vector<Aresta>& arestas) {
     return true;
 }
 
-// Prim, so para validar o Kruskal: cresce uma arvore a partir de um vertice, sempre
+// Prim, só para validar o Kruskal: cresce uma árvore a partir de um vértice, sempre
 // pegando a aresta mais leve que sai dela. Usa a FilaPrioridade (com lazy deletion) e
-// a listaAdjacencia. Em grafo desconexo, recomeca em cada componente (floresta).
-// Devolve o peso total da arvore (ou floresta) geradora minima.
+// a listaAdjacencia. Em grafo desconexo, recomeça em cada componente (floresta).
+// Devolve o peso total da árvore (ou floresta) geradora mínima.
 double pesoTotalPrim(const GrafoImagem& g) {
     const int n = g.numVertices();
     const ListaAdjacencia adjacencia = listaAdjacencia(g);
@@ -167,7 +167,7 @@ double pesoTotalPrim(const GrafoImagem& g) {
 
             while (!fila.vazia()) {
                 const auto [custo, vertice] = fila.extrair(custoAtual);
-                // vertice == -1: so havia entradas desatualizadas. naArvore: entrada repetida.
+                // vertice == -1: só havia entradas desatualizadas. naArvore: entrada repetida.
                 if (vertice >= 0 && !naArvore[vertice]) {
                     naArvore[vertice] = true;
                     pesoTotal += custo;
@@ -193,28 +193,28 @@ void testeKruskalExemploManual() {
     const ArvoreGeradora arvore = kruskal(g);
 
     VERIFICA_IGUAL(arvore.arestas.size(), static_cast<std::size_t>(4));  // n - 1 arestas
-    VERIFICA_IGUAL(arvore.pesoTotal, 11.0);                              // 1 + 2 + 3 + 5, a mao
+    VERIFICA_IGUAL(arvore.pesoTotal, 11.0);                              // 1 + 2 + 3 + 5, à mão
     VERIFICA_IGUAL(arvore.largura, g.largura);
     VERIFICA_IGUAL(arvore.altura, g.altura);
     VERIFICA(pesosNaoDecrescentes(arvore.arestas));
 }
 
-// Compara o peso do Kruskal com o do Prim em grafos aleatorios, conexos e desconexos.
+// Compara o peso do Kruskal com o do Prim em grafos aleatórios, conexos e desconexos.
 void testeKruskalContraPrim() {
-    std::mt19937 sorteio(12345);  // semente fixa: teste reproduzivel
+    std::mt19937 sorteio(12345);  // semente fixa: teste reproduzível
 
     for (int rodada = 0; rodada < 300; ++rodada) {
-        const int numVertices = 2 + static_cast<int>(sorteio() % 39);  // de 2 a 40 vertices
+        const int numVertices = 2 + static_cast<int>(sorteio() % 39);  // de 2 a 40 vértices
         const bool garanteConexo = rodada % 2 == 0;
 
         std::vector<Aresta> arestas;
         if (garanteConexo) {
-            // O caminho 0-1-2-... garante que o grafo e conexo.
+            // O caminho 0-1-2-... garante que o grafo é conexo.
             for (int v = 1; v < numVertices; ++v) {
                 arestas.push_back({v - 1, v, static_cast<double>(sorteio() % 10)});
             }
         }
-        // Arestas extras aleatorias. Pesos de 0 a 9 de proposito, para haver muitos empates.
+        // Arestas extras aleatórias. Pesos de 0 a 9 de propósito, para haver muitos empates.
         const int extras = static_cast<int>(sorteio() % (3 * numVertices));
         for (int k = 0; k < extras; ++k) {
             const int a = static_cast<int>(sorteio() % numVertices);
@@ -247,11 +247,11 @@ void testeKruskalNaoAlteraEntrada() {
 void testeKruskalGrafoDesconexo() {
     const ArvoreGeradora floresta = kruskal(criarGrafo(4, {{0, 1, 1}, {2, 3, 2}}));
 
-    VERIFICA_IGUAL(floresta.arestas.size(), static_cast<std::size_t>(2));  // 2 arvores
+    VERIFICA_IGUAL(floresta.arestas.size(), static_cast<std::size_t>(2));  // 2 árvores
     VERIFICA_IGUAL(floresta.pesoTotal, 3.0);
 }
 
-// Empates resolvidos de forma estavel: as arestas aceitas seguem a ordem original.
+// Empates resolvidos de forma estável: as arestas aceitas seguem a ordem original.
 void testeKruskalDesempateEstavel() {
     const ArvoreGeradora arvore =
         kruskal(criarGrafo(4, {{2, 3, 1}, {0, 1, 1}, {1, 2, 1}, {0, 2, 1}}));
@@ -262,7 +262,7 @@ void testeKruskalDesempateEstavel() {
     VERIFICA(arvore.arestas[2].a == 1 && arvore.arestas[2].b == 2);
 }
 
-// Imagem constante: todas as arestas tem peso 0, logo a MST so tem arestas de peso 0.
+// Imagem constante: todas as arestas têm peso 0, logo a MST só tem arestas de peso 0.
 void testeKruskalImagemConstante() {
     const GrafoImagem g = construirGrafo(20, 15, Vizinhanca::Oito, [](int, int) { return 0.0; });
     const ArvoreGeradora arvore = kruskal(g);
@@ -274,7 +274,7 @@ void testeKruskalImagemConstante() {
     }
 }
 
-// Criterio de aceite da issue: MST de 800x600 com vizinhanca 8 em menos de 2 s.
+// Critério de aceite da issue: MST de 800x600 com vizinhança 8 em menos de 2 s.
 void testeKruskalDesempenho() {
     std::mt19937 sorteio(777);
     const GrafoImagem g = construirGrafo(800, 600, Vizinhanca::Oito, [&sorteio](int, int) {

@@ -1,9 +1,8 @@
-
-// Fila de prioridade minima: menor custo sai primeiro; em caso de empate,
-// sai quem foi inserido antes (FIFO), o que deixa o resultado deterministico.
-// Usa lazy deletion: entradas desatualizadas ficam na
-// fila e so sao descartadas na hora de extrair.
-// Custo: O(log n) por operacao.
+// Fila de prioridade mínima: menor custo sai primeiro; em caso de empate,
+// sai quem foi inserido antes (FIFO), o que deixa o resultado determinístico.
+// Usa remoção preguiçosa (lazy deletion): entradas desatualizadas ficam na
+// fila e só são descartadas na hora de extrair.
+// Custo: O(log n) por operação.
 #pragma once
 
 #include <queue>
@@ -14,12 +13,12 @@ class FilaPrioridade {
 public:
     void inserir(double custo, int vertice);
 
-    // true se nao ha nenhuma entrada na fila (inclusive desatualizadas).
+    // true se não há nenhuma entrada na fila (inclusive desatualizadas).
     bool vazia() const;
 
     // Descarta as entradas desatualizadas (custo maior que custoAtual[vertice])
-    // e devolve {custo, vertice} da melhor entrada valida.
-    // Se so sobrarem entradas desatualizadas, devolve {infinito, -1}.
+    // e devolve {custo, vertice} da melhor entrada válida.
+    // Se só sobrarem entradas desatualizadas, devolve {infinito, -1}.
     std::pair<double, int> extrair(const std::vector<double>& custoAtual);
 
 private:
@@ -29,8 +28,8 @@ private:
         int vertice;
     };
 
-    // priority_queue tira o "maior"; aqui o "maior" e' o de MENOR custo
-    // (e, no empate, o de menor ordem de insercao).
+    // priority_queue tira o "maior"; aqui o "maior" é o de MENOR custo
+    // (e, no empate, o de menor ordem de inserção).
     struct TemMenorPrioridade {
         bool operator()(const Entrada& a, const Entrada& b) const {
             if (a.custo != b.custo) {

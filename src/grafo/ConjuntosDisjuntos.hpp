@@ -1,5 +1,5 @@
-// Union-find com uniao por tamanho e compressao de caminho iterativa.
-// Custo amortizado O(alpha(n)) por operacao.
+// Union-find com união por tamanho e compressão de caminho iterativa.
+// Custo amortizado O(α(n)) por operação.
 
 #pragma once
 
@@ -22,6 +22,6 @@ public:
 
 private:
     std::vector<int> pai_;      // pai_[x] = pai de x (a raiz aponta para si mesma)
-    std::vector<int> tamanho_;  // numero de elementos; so vale nas raizes
+    std::vector<int> tamanho_;  // número de elementos; só vale nas raízes
     int numConjuntos_;
 };

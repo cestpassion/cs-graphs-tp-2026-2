@@ -14,8 +14,8 @@ ArvoreGeradora kruskal(const GrafoImagem& g) {
 
     const int numVertices = g.numVertices();
 
-    // Ordena um vetor de INDICES das arestas (o grafo de entrada nao e' tocado).
-    // stable_sort mantem a ordem original nos empates, entao o resultado e' deterministico.
+    // Ordena um vetor de ÍNDICES das arestas (o grafo de entrada não é tocado).
+    // stable_sort mantém a ordem original nos empates, então o resultado é determinístico.
     std::vector<int> ordemDasArestas(g.arestas.size());
     std::iota(ordemDasArestas.begin(), ordemDasArestas.end(), 0);
     std::stable_sort(ordemDasArestas.begin(), ordemDasArestas.end(),
@@ -25,7 +25,7 @@ ArvoreGeradora kruskal(const GrafoImagem& g) {
 
     ConjuntosDisjuntos componentes(numVertices);
 
-    // O laco para sozinho quando sobra 1 componente: a arvore esta completa (n - 1 arestas).
+    // O laço para sozinho quando sobra 1 componente: a árvore está completa (n - 1 arestas).
     for (std::size_t posicao = 0;
          posicao < ordemDasArestas.size() && componentes.numConjuntos() > 1; ++posicao) {
         const Aresta& aresta = g.arestas[ordemDasArestas[posicao]];
@@ -33,7 +33,7 @@ ArvoreGeradora kruskal(const GrafoImagem& g) {
         const bool formariaCiclo = componentes.raiz(aresta.a) == componentes.raiz(aresta.b);
         if (!formariaCiclo) {
             componentes.unir(aresta.a, aresta.b);
-            arvore.arestas.push_back(aresta);  // guarda na ordem de aceitacao
+            arvore.arestas.push_back(aresta);  // guarda na ordem de aceitação
             arvore.pesoTotal += aresta.peso;
         }
     }
