@@ -116,7 +116,26 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 O que cada etapa precisa. O caminho completo, conferido no Linux, está no [Passo a passo](#passo-a-passo).
 
 - Compilador C++17: **GCC ≥ 9** ou Clang ≥ 10. O Makefile chama `g++` (variável `CXX`). Conferido com g++ 13.3 no Ubuntu 24.04; no Ubuntu, o pacote `build-essential` traz o `g++` e o `make`.
-  - Windows: MinGW-w64 recente (GCC ≥ 9), via [MSYS2](https://www.msys2.org/) ou [WinLibs](https://winlibs.com/), ou então um Linux no [WSL](https://learn.microsoft.com/windows/wsl/), seguindo os passos do Linux. O **MinGW.org com GCC 6.3 não compila**: ele aceita `-std=c++17` sem aviso, mas não tem `<optional>` nem `<filesystem>`, e a compilação para em `fatal error: optional: No such file or directory` (ou `filesystem: No such file or directory`). Se isso aparecer, confira `g++ --version` e, no `cmd`, `where g++`: o `bin` do GCC novo precisa vir antes do antigo no `PATH`. As rotas com MSYS2, WinLibs e WSL não foram testadas.
+  - Windows: MinGW-w64 recente (GCC ≥ 9), via [MSYS2](https://www.msys2.org/) ou [WinLibs](https://winlibs.com/), ou então um Linux no [WSL](https://learn.microsoft.com/windows/wsl/), seguindo os passos do Linux. O **MinGW.org com GCC 6.3 não compila**: ele aceita `-std=c++17` sem aviso, mas não tem `<optional>` nem `<filesystem>`, e a compilação para em `fatal error: optional: No such file or directory` (ou `filesystem: No such file or directory`). Se isso aparecer, confira `g++ --version` e, no `cmd`, `where g++`: o `bin` do GCC novo precisa vir antes do antigo no `PATH`.
+  - Rota conferida no Windows 11: o WinLibs pelo `winget`, sem permissão de administrador e sem mexer em outro MinGW instalado. Ele traz o GCC 16.2 e o `mingw32-make` 4.4.1:
+
+    ```powershell
+    winget install BrechtSanders.WinLibs.POSIX.UCRT     # uma vez
+    ```
+
+    Em cada terminal novo, ponha o `bin` dele na frente do `PATH` (necessário quando já existe um MinGW antigo no `PATH` do sistema, que viria antes) e confira com `g++ --version`:
+
+    ```powershell
+    $env:Path = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\mingw64\bin;" + $env:Path
+    ```
+
+    No Git Bash, a linha equivalente é:
+
+    ```bash
+    export PATH="$(cygpath "$LOCALAPPDATA")/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin:$PATH"
+    ```
+
+    As rotas com MSYS2 e WSL não foram testadas.
 - `make` (no Windows, `mingw32-make`).
 - `bash` e as ferramentas POSIX que `scripts/experimentos.sh` usa (`awk`, `find`, `sort`, `mktemp` etc.), só para `make experimentos`. No Windows, o `bash` do Git for Windows (Git Bash); ver o passo 5.
 - **Python 3 com Pillow**, só para `scripts/figuras.py` e `scripts/gerar_sinteticas.py`. No Ubuntu, instale o pacote `python3-pil` (`sudo apt install python3-pil`): a partir do Ubuntu 23.04, o Python do sistema é marcado como gerenciado externamente, e `python3 -m pip install Pillow` é recusado fora de um ambiente virtual. Nos outros sistemas, `python3 -m pip install Pillow`. No Windows, o comando é `python` (ou `py`), e não `python3`, que costuma ser só o atalho da Microsoft Store e não roda nada. Conferido com Python 3.12 e Pillow 10.2 (Linux) e 11.0 (Windows).
@@ -145,7 +164,7 @@ Do clone ao relatório, na ordem. Os comandos foram executados num Ubuntu 24.04 
 
    O `make` faz uma única chamada do `g++` com todos os `.cpp` e termina sem warnings. Rodado de novo sem mudanças, responde `Nothing to be done for 'all'`. Como é um comando só, `-j` não acelera esse passo.
 
-   _Windows:_ `mingw32-make`, que gera `build\grafoseg.exe`, ligado com `-static`. Exige o GCC ≥ 9 do [Ambiente](#ambiente); com o MinGW.org 6.3 a compilação falha com `fatal error: optional: No such file or directory`. Com um GCC novo, o comando não foi testado.
+   _Windows:_ `mingw32-make`, que gera `build\grafoseg.exe`, ligado com `-static`. Exige o GCC ≥ 9 do [Ambiente](#ambiente); com o MinGW.org 6.3 a compilação falha com `fatal error: optional: No such file or directory`. Com o WinLibs no `PATH`, conferido no PowerShell: compila sem warnings em cerca de 30 s.
 
 3. **Rodar os testes.**
 
@@ -164,7 +183,7 @@ Do clone ao relatório, na ordem. Os comandos foram executados num Ubuntu 24.04 
 
    O CI não confere a formatação. Para conferir à mão: `clang-format --dry-run -Werror src/*/*.cpp src/*/*.hpp testes/*.cpp testes/*.hpp` (nenhuma saída e código 0 quando está tudo formatado).
 
-   _Windows:_ `mingw32-make testes` e `mingw32-make teste-cousty`. O Makefile roda as receitas no `cmd.exe` e executa `build\teste_<nome>.exe`. Exige o mesmo GCC ≥ 9 do passo 2; com um GCC novo, não foi testado.
+   _Windows:_ `mingw32-make testes` e `mingw32-make teste-cousty`. O Makefile roda as receitas no `cmd.exe` e executa `build\teste_<nome>.exe`. Exige o mesmo GCC ≥ 9 do passo 2. Com o WinLibs, conferido no PowerShell: `mingw32-make -j8 testes FLAGS_EXTRA=-Werror` passa nos 9 testes em cerca de 50 s.
 
 4. **Executar os exemplos.** Os comandos e as saídas esperadas estão em [Uso](#uso). Comece por `./build/grafoseg --ajuda`, que lista os métodos, as opções e os padrões.
 
@@ -179,7 +198,7 @@ Do clone ao relatório, na ordem. Os comandos foram executados num Ubuntu 24.04 
 
    `make experimentos` **apaga e regrava** `resultados/` (menos o `resultados/README.md`), que é versionada; o `figuras.py` regrava o `resultados/README.md`. Figuras, contagens de regiões e a curva saem idênticas às versionadas, byte a byte; os tempos mudam a cada execução. Por isso, depois desses dois comandos o git mostra `resultados/metricas.csv` e `resultados/README.md` modificados. Se a intenção era só conferir, descarte as mudanças com o git (por exemplo, `git restore resultados`). Detalhes em [Experimentos](#experimentos) e em [scripts/README.md](scripts/README.md).
 
-   _Windows:_ rode `mingw32-make experimentos` **a partir do Git Bash**. No `cmd` e no PowerShell, o `bash` encontrado costuma ser `C:\Windows\System32\bash.exe`, o lançador do WSL, e não o do Git (no `cmd`, `where bash` mostra qual vem primeiro); como `System32` vem antes no `PATH`, acrescentar o Git ao fim dele não resolve. No PowerShell, outra saída é chamar o script direto: `& "C:\Program Files\Git\bin\bash.exe" scripts/experimentos.sh build/grafoseg.exe`. A rodada completa no Windows não foi testada, porque depende de compilar com um GCC ≥ 9. Para as figuras, `python scripts/figuras.py` (conferido: regenera `resultados/README.md` igual ao versionado). O script não tem opções: qualquer argumento, até `--help`, é ignorado, e ele roda inteiro.
+   _Windows:_ rode `mingw32-make experimentos` **a partir do Git Bash**. No `cmd` e no PowerShell, o `bash` encontrado costuma ser `C:\Windows\System32\bash.exe`, o lançador do WSL, e não o do Git (no `cmd`, `where bash` mostra qual vem primeiro); como `System32` vem antes no `PATH`, acrescentar o Git ao fim dele não resolve. No PowerShell, outra saída é chamar o script direto: `& "C:\Program Files\Git\bin\bash.exe" scripts/experimentos.sh build/grafoseg.exe`. Com o WinLibs, conferido no Git Bash (depois da linha `export PATH=...` do [Ambiente](#ambiente)): `mingw32-make experimentos` leva cerca de 35 s e reproduz as 538 figuras, as contagens de regiões e a curva idênticas às versionadas. Para as figuras, `python scripts/figuras.py` (conferido: regenera `resultados/README.md` igual ao versionado). O script não tem opções: qualquer argumento, até `--help`, é ignorado, e ele roda inteiro.
 
 6. **Compilar o relatório.** No Overleaf, como no [Ambiente](#ambiente). Localmente, com a Times New Roman e os pacotes do Ambiente instalados:
 
