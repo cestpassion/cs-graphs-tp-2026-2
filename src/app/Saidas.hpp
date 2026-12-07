@@ -3,9 +3,10 @@
 
 // Número em texto para os nomes de saída: locale clássico (ponto decimal), sem notação
 // científica, com no máximo 6 casas decimais e sem zeros à direita nem ponto final. Por
-// exemplo, 300 → "300", 0.8 → "0.8", 2.5 → "2.5" e 1e9 → "1000000000". Todos os métodos
-// usam esta função para escrever os seus parâmetros. Lança std::invalid_argument se o valor
-// não for finito.
+// exemplo, 300 → "300", 0.8 → "0.8", 2.5 → "2.5" e 1e9 → "1000000000". Como o valor é
+// arredondado para 6 casas, módulos abaixo de 5e-7 viram "0" (e 1e-7 tem o mesmo nome que 0).
+// Todos os métodos usam esta função para escrever os seus parâmetros. Lança
+// std::invalid_argument se o valor não for finito.
 std::string textoNumero(double valor);
 
 // Monta o caminho <pasta>/<imagem>/<metodo>/<cinza|cor>/<parametros>_<tipo>.png. Dentro de

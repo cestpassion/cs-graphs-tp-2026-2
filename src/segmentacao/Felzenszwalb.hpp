@@ -47,6 +47,7 @@ Rotulos felzenszwalb(const GrafoImagem& g, double k, int tamanhoMinimo);
 // canal faz uma execução. Em cor, com Canais, segmenta cada canal, coloca dois pixels
 // vizinhos na mesma região só se estão juntos nas três segmentações e, como a
 // interseção pode criar regiões pequenas, refaz o pós-processamento de tamanho mínimo
-// com os pesos de cor. Se tempos não for nulo, preenche os tempos das etapas.
+// com os pesos de cor (adaptação nossa: o código dos autores faz uma única execução com a
+// distância em RGB). Se tempos não for nulo, preenche os tempos das etapas.
 Rotulos segmentarFH(const Imagem& img, Vizinhanca viz, const ParametrosFH& p,
                     TemposFH* tempos = nullptr);

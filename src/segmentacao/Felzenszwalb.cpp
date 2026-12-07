@@ -146,7 +146,9 @@ Rotulos segmentarFH(const Imagem& img, Vizinhanca viz, const ParametrosFH& p, Te
 
         inicio = Relogio::now();
         // Interseção: une vizinhos com a mesma tripla de rótulos. Os componentes conexos
-        // resultantes são as regiões; pixels distantes com a mesma tripla ficam separados.
+        // resultantes são as regiões: dois pixels com a mesma tripla só ficam juntos se um
+        // caminho de vizinhos com essa tripla os liga, e pixels distantes podem ficar em
+        // regiões diferentes.
         ConjuntosDisjuntos cd(n);
         for (const Aresta& e : gImagem.arestas) {
             if (porCanal[0][e.a] == porCanal[0][e.b] && porCanal[1][e.a] == porCanal[1][e.b] &&
