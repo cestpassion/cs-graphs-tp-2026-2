@@ -12,7 +12,8 @@
 class FilaPrioridade {
 public:
     // Insere o vértice com o custo dado. Para baixar o custo de um vértice que já está
-    // na fila, basta inseri-lo de novo: a entrada antiga fica desatualizada.
+    // na fila, atualize custoAtual[vertice] e insira-o de novo: a entrada antiga passa a
+    // ter custo maior que custoAtual[vertice] e é descartada em extrair.
     void inserir(double custo, int vertice);
 
     // true se não há nenhuma entrada na fila (inclusive desatualizadas).
