@@ -1,10 +1,13 @@
 #include "app/AppArborescencia.hpp"
 
 #include <chrono>
+#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 
 #include "app/Saidas.hpp"
@@ -23,10 +26,29 @@ double msDesde(Relogio::time_point inicio) {
     return std::chrono::duration<double, std::milli>(Relogio::now() - inicio).count();
 }
 
+// Maior texto aceito para um número no nome das saídas.
+constexpr std::size_t maxCaracteresNumero = 20;
+
+// textoNumero(valor), desde que o texto represente o valor exatamente e seja curto. Sem
+// isso, alfa 1e-7 viraria "alfa0" e sobrescreveria as saídas da versão simétrica, e lambda
+// 1e300 passaria do tamanho máximo de um nome de arquivo depois de segmentar a imagem toda.
+std::string numeroNoNome(const std::string& parametro, double valor) {
+    const std::string texto = textoNumero(valor);
+    if (texto.size() > maxCaracteresNumero || std::stod(texto) != valor) {
+        std::ostringstream lido;
+        lido << valor;
+        throw std::invalid_argument(parametro + " " + lido.str() +
+                                    " nao cabe no nome das saidas (use no maximo 6 casas "
+                                    "decimais e 20 caracteres)");
+    }
+    return texto;
+}
+
 }  // namespace
 
 std::string textoParametrosArborescencia(const Opcoes& op) {
-    std::string texto = "lambda" + textoNumero(op.lambda) + "-alfa" + textoNumero(op.alfa);
+    std::string texto =
+        "lambda" + numeroNoNome("lambda", op.lambda) + "-alfa" + numeroNoNome("alfa", op.alfa);
     texto += "-v" + std::to_string(op.vizinhanca);
     if (op.mediana) {
         texto += "-mediana";
@@ -40,14 +62,21 @@ int executarArborescencia(const Opcoes& op, const Imagem& img, double msLeitura,
     const bool cinza = op.modo == "cinza";
     const Vizinhanca viz = op.vizinhanca == 4 ? Vizinhanca::Quatro : Vizinhanca::Oito;
 
-    // Parâmetros inválidos (lambda ou alfa negativos ou não finitos) e falhas do grafo ou da
-    // segmentação chegam aqui como exceções e terminam o programa com código 1.
+    // Parâmetros que o nome das saídas não representa (não finitos, com mais de 6 casas
+    // decimais ou longos demais) são recusados antes de qualquer processamento.
     std::string parametros;
+    try {
+        parametros = textoParametrosArborescencia(op);
+    } catch (const std::exception& e) {
+        std::cerr << "Erro nos parametros da arborescencia: " << e.what() << "\n";
+        return 1;
+    }
+
+    // Lambda ou alfa negativos e falhas do grafo ou da segmentação chegam aqui como exceções
+    // e terminam o programa com código 1.
     Rotulos r;
     double msMediana = 0, msGrafo = 0, msSegmentacao = 0;
     try {
-        parametros = textoParametrosArborescencia(op);
-
         // A mediana é um experimento adicional, aplicado antes de construir o grafo.
         auto inicio = Relogio::now();
         const Imagem entrada = op.mediana ? filtroMediana3x3(img) : img;

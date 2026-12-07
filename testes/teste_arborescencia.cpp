@@ -633,10 +633,21 @@ void testeNomeParametros() {
     // Um valor não finito (que interpretarOpcoes já rejeita) não vira nome de arquivo.
     op.alfa = INFINITO;
     VERIFICA(lancaArgumentoInvalido([&] { textoParametrosArborescencia(op); }));
+    // O nome representa o valor exatamente: 6 casas decimais cabem, mas alfa 1e-7 viraria
+    // "alfa0" e sobrescreveria as saídas da versão simétrica, e lambda 1e300 não cabe num
+    // nome de arquivo.
+    op.alfa = 0.123456;
+    VERIFICA_IGUAL(textoParametrosArborescencia(op), std::string("lambda10000000-alfa0.123456-v8"));
+    op.alfa = 1e-7;
+    VERIFICA(lancaArgumentoInvalido([&] { textoParametrosArborescencia(op); }));
+    op.alfa = 1;
+    op.lambda = 1e300;
+    VERIFICA(lancaArgumentoInvalido([&] { textoParametrosArborescencia(op); }));
 }
 
-// Chamado sem passar por interpretarOpcoes, o app recusa lambda e alfa inválidos com
-// código 1 e uma mensagem no stderr, antes de gravar qualquer saída.
+// Chamado sem passar por interpretarOpcoes, o app recusa lambda e alfa inválidos (negativos,
+// não finitos ou que o nome das saídas não representa) com código 1 e uma mensagem no
+// stderr, antes de gravar qualquer saída.
 void testeAppRecusaParametrosInvalidos() {
     const std::filesystem::path pasta =
         std::filesystem::temp_directory_path() / "grafoseg-teste-arborescencia";
@@ -649,7 +660,8 @@ void testeAppRecusaParametrosInvalidos() {
     base.saida = pasta.string();
     const struct {
         double lambda, alfa;
-    } casos[] = {{-1, 1}, {std::nan(""), 1}, {INFINITO, 1}, {30, -0.5}, {30, INFINITO}};
+    } casos[] = {{-1, 1},        {std::nan(""), 1}, {INFINITO, 1}, {30, -0.5},
+                 {30, INFINITO}, {30, 1e-7},        {1e300, 1}};
     for (const auto& caso : casos) {
         Opcoes op = base;
         op.lambda = caso.lambda;
