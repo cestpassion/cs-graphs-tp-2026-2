@@ -30,6 +30,7 @@ endif
 #   FONTES:     módulos ligados ao executável e a todos os testes
 #               (src/imagem, src/grafo, src/segmentacao e src/app/Saidas.cpp);
 #   FONTES_APP: o que só o executável usa (src/app/main.cpp, Opcoes.cpp e App<Metodo>.cpp).
+# Um teste que precise de uma fonte de FONTES_APP a declara junto da regra dos testes, abaixo.
 FONTES := src/imagem/Imagem.cpp
 FONTES += src/grafo/GrafoImagem.cpp
 FONTES += src/grafo/ConjuntosDisjuntos.cpp
@@ -68,6 +69,11 @@ $(BUILD)/grafoseg$(EXE): $(FONTES_APP) $(FONTES) $(CABECALHOS) | $(BUILD)
 # Compila os testes (sem as fontes do app)
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS_EXTRA) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
+
+# Um teste que precise de uma fonte de FONTES_APP a declara aqui como pré-requisito do seu
+# executável, e a receita acima liga todos os .cpp dos pré-requisitos. A linha fica depois de
+# all, que deve continuar sendo a primeira regra (o alvo padrão). Exemplo:
+#   $(BUILD)/teste_opcoes$(EXE): src/app/Opcoes.cpp
 
 # Executa todos os testes: com -k, uma falha não interrompe os demais,
 # e o make termina com erro se algum falhou
