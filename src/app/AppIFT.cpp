@@ -50,6 +50,15 @@ int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double ms
         op.custoIFT == "soma" ? FuncaoCustoIFT::Soma : FuncaoCustoIFT::Maximo;
     const Vizinhanca viz = op.vizinhanca == 4 ? Vizinhanca::Quatro : Vizinhanca::Oito;
 
+    // Confere o nome das saídas antes de qualquer cálculo: um CSV com barra invertida no nome,
+    // por exemplo, só falharia na gravação, depois da IFT.
+    try {
+        (void)caminhoSaida(op.saida, nome, "ift", cinza, parametros, "regioes");
+    } catch (const std::exception& e) {
+        std::cerr << "Erro: " << e.what() << "\n";
+        return 1;
+    }
+
     std::vector<Semente> sementes;
     if (op.sementes.empty()) {
         sementes = sementesEmGrade(img.largura, img.altura, op.gradeY, op.gradeX);
