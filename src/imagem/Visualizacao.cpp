@@ -173,17 +173,50 @@ Imagem mapaEmCinza(const std::vector<double>& valores, int largura, int altura) 
     }
     return saida;
 }
+int raioDasSementes(int largura, int altura) {
+    return std::max(2, std::min(largura, altura) / 100);
+}
+
 Imagem desenharSementes(const Imagem& original, const std::vector<Semente>& sementes) {
     Imagem saida = emRgb(original);
     for (const auto& s : sementes) {
         if (s.x < 0 || s.x >= saida.largura || s.y < 0 || s.y >= saida.altura)
             throw std::invalid_argument("semente fora da imagem");
-        const std::array<std::uint8_t, 3> cor =
-            corDoRotulo(static_cast<std::uint64_t>(s.rotulo), sementeCoresSementes);
-        for (int y = std::max(0, s.y - 1); y <= std::min(saida.altura - 1, s.y + 1); ++y)
-            for (int x = std::max(0, s.x - 1); x <= std::min(saida.largura - 1, s.x + 1); ++x)
-                for (int c = 0; c < 3; ++c)
-                    saida.definir(x, y, c, cor[c]);
+    }
+    const int raio = raioDasSementes(saida.largura, saida.altura);
+    const auto corDe = [](const Semente& s) {
+        return corDoRotulo(static_cast<std::uint64_t>(s.rotulo), sementeCoresSementes);
+    };
+    // Pinta os pixels a uma distância euclidiana d da semente com raioInterno < d <= raioExterno
+    // (raioInterno < 0 pinta o disco inteiro).
+    const auto pintarAnel = [&saida](const Semente& s, int raioInterno, int raioExterno,
+                                     const std::array<std::uint8_t, 3>& cor) {
+        const int interno2 = raioInterno < 0 ? -1 : raioInterno * raioInterno;
+        for (int y = std::max(0, s.y - raioExterno);
+             y <= std::min(saida.altura - 1, s.y + raioExterno); ++y)
+            for (int x = std::max(0, s.x - raioExterno);
+                 x <= std::min(saida.largura - 1, s.x + raioExterno); ++x) {
+                const int d2 = (x - s.x) * (x - s.x) + (y - s.y) * (y - s.y);
+                if (d2 > interno2 && d2 <= raioExterno * raioExterno)
+                    for (int c = 0; c < 3; ++c)
+                        saida.definir(x, y, c, cor[c]);
+            }
+    };
+    // Três passadas, para que marcadores próximos não se apaguem: primeiro todos os
+    // contornos (preto ou branco, o que contrastar com a cor do rótulo), depois todos os
+    // discos e, por fim, o pixel exato de cada semente com a cor do seu rótulo.
+    for (const auto& s : sementes) {
+        const auto cor = corDe(s);
+        const int brilho = (cor[0] * 299 + cor[1] * 587 + cor[2] * 114) / 1000;
+        const std::uint8_t tom = brilho > 127 ? 0 : 255;
+        pintarAnel(s, raio, raio + 1, {tom, tom, tom});
+    }
+    for (const auto& s : sementes)
+        pintarAnel(s, -1, raio, corDe(s));
+    for (const auto& s : sementes) {
+        const auto cor = corDe(s);
+        for (int c = 0; c < 3; ++c)
+            saida.definir(s.x, s.y, c, cor[c]);
     }
     return saida;
 }

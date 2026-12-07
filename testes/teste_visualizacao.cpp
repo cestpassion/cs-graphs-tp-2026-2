@@ -169,6 +169,46 @@ void testeCoresDistintas() {
     VERIFICA(distanciaRgb(c1, c4) >= 40);
 }
 
+// Marcadores proporcionais à imagem: disco com a cor do rótulo e contorno contrastante.
+void testeMarcadoresDasSementes() {
+    VERIFICA_IGUAL(raioDasSementes(9, 1), 2);
+    VERIFICA_IGUAL(raioDasSementes(512, 512), 5);
+    VERIFICA_IGUAL(raioDasSementes(1000, 300), 3);
+
+    const Imagem fundo{512, 512, 1, std::vector<std::uint8_t>(512 * 512, 128)};
+    const Imagem s = desenharSementes(fundo, {{100, 200, 3}});
+    const std::array<int, 3> cinza{128, 128, 128};
+    const auto cor = corDoPixel(s, 100, 200);
+    VERIFICA(cor != cinza);
+    // Dentro do disco de raio 5 (inclusive a borda, 3² + 4² = 5²): a cor do rótulo.
+    for (const auto& [x, y] : {std::array<int, 2>{105, 200}, {95, 200}, {100, 195}, {103, 204}})
+        VERIFICA(corDoPixel(s, x, y) == cor);
+    // Anel de 1 pixel logo fora do disco: preto ou branco, diferente da cor do rótulo.
+    for (const auto& [x, y] : {std::array<int, 2>{106, 200}, {100, 194}, {104, 204}}) {
+        const auto anel = corDoPixel(s, x, y);
+        VERIFICA(anel == (std::array<int, 3>{0, 0, 0}) ||
+                 anel == (std::array<int, 3>{255, 255, 255}));
+        VERIFICA(anel != cor);
+    }
+    // Fora do marcador a imagem não muda.
+    VERIFICA(corDoPixel(s, 107, 200) == cinza);
+    VERIFICA(corDoPixel(s, 0, 0) == cinza);
+
+    // Marcadores sobrepostos: sementes vizinhas de rótulos diferentes. O disco de uma cobre o
+    // pixel da outra, mas cada pixel-semente fica com a cor do próprio rótulo.
+    const auto corSozinha = [&](int x, int y, int rotulo) {
+        return corDoPixel(desenharSementes(fundo, {{x, y, rotulo}}), x, y);
+    };
+    const Imagem vizinhas = desenharSementes(fundo, {{300, 300, 1}, {301, 300, 2}});
+    VERIFICA(corSozinha(300, 300, 1) != corSozinha(301, 300, 2));
+    VERIFICA(corDoPixel(vizinhas, 300, 300) == corSozinha(300, 300, 1));
+    VERIFICA(corDoPixel(vizinhas, 301, 300) == corSozinha(301, 300, 2));
+    // A ordem das sementes no vetor não muda a cor dos pixels-semente.
+    const Imagem invertidas = desenharSementes(fundo, {{301, 300, 2}, {300, 300, 1}});
+    VERIFICA(corDoPixel(invertidas, 300, 300) == corSozinha(300, 300, 1));
+    VERIFICA(corDoPixel(invertidas, 301, 300) == corSozinha(301, 300, 2));
+}
+
 void testeMedicao() {
     const auto caminho = std::filesystem::path("build") / "teste_metricas.csv";
     std::filesystem::remove(caminho);
@@ -247,6 +287,7 @@ int main() {
     testeEmRgb();
     testeMapaEmCinza();
     testeCoresDistintas();
+    testeMarcadoresDasSementes();
     auto sementes = desenharSementes(img, {{0, 0, 1}});
     VERIFICA_IGUAL(sementes.canais, 3);
     VERIFICA(sementes.valor(0, 0, 0) != 42 || sementes.valor(0, 0, 1) != 42);

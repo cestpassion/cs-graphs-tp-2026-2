@@ -1,5 +1,6 @@
 #include "app/AppCousty.hpp"
 #include "app/AppFH.hpp"
+#include "app/AppIFT.hpp"
 #include "app/Opcoes.hpp"
 #include "app/Saidas.hpp"
 #include "imagem/Imagem.hpp"
@@ -81,6 +82,11 @@ int main(int argc, char* argv[]) {
         // segmentacao hierarquica de Cousty et al.
         if (op->metodo == "cousty") {
             return executarCousty(*op, *img, msLeitura, msConversao);
+        }
+
+        // segmentacao por caminho minimo (Image Foresting Transform)
+        if (op->metodo == "ift") {
+            return executarIFT(*op, *img, msLeitura, msConversao);
         }
 
         // metodos ainda nao implementados
