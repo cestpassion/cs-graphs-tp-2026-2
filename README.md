@@ -41,7 +41,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 Da implementação pública dos autores, e não do texto do artigo, vem o tamanho mínimo de região (`--tam-min`): numa passada final, sem consultar o critério acima, cada região menor que o mínimo é unida a uma vizinha.
 
-**Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ. Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida no **mapa de saliência**, que atribui a cada aresta o nível em que suas extremidades passam a pertencer à mesma região.
+**Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ (o artigo usa "menos que λ"; com pesos inteiros, o corte λ do programa é o nível λ + 1 do artigo). Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida, sem perda, no **mapa de saliência**, que atribui a cada aresta o menor λ em que suas extremidades passam a pertencer à mesma região (na convenção do programa; na Eq. 6 do artigo é esse mínimo − 1, com o mesmo valor).
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. Esse é o custo padrão da IFT e produz uma floresta de caminhos ótimos. Para comparação, a opção `--custo soma` usa `f_sum`, a soma dos pesos das arestas, pelo algoritmo clássico de Dijkstra; `--custo max` seleciona explicitamente o comportamento padrão.
 
@@ -99,7 +99,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty` e `ift`; `arborescencia` ainda termina com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh` e `ift`.
+> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty` e `ift`; `arborescencia` ainda termina com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh`, `cousty` e `ift`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -109,28 +109,30 @@ make experimentos       # regenera resultados/ a partir de dados/
 ./build/grafoseg <método> <imagem> [opções]
 ```
 
-| Método          | Opções específicas (padrão)                                                         |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`) |
-| `cousty`        | `--lambdas 10,20,40,80`                                                             |
-| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`; `--custo max\|soma` (`max`) |
-| `arborescencia` | `--lambda 30`, `--alfa 1.0`                                                         |
-| `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                    |
+| Método          | Opções específicas (padrão)                                                              |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`)      |
+| `cousty`        | `--lambdas 10,20,40,80`; `--curva <arquivo.csv>` (nenhum): curva regiões × λ, ver abaixo |
+| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`; `--custo max\|soma` (`max`)   |
+| `arborescencia` | `--lambda 30`, `--alfa 1.0`                                                              |
+| `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                         |
+
+Com `--curva <arquivo.csv>`, o `cousty` acrescenta ao arquivo, para λ = 0, 1, …, 255 (os pesos estão em [0, 255]), as colunas `imagem,modo,vizinhanca,mediana,lambda,regioes` (`mediana` é 0 ou 1), com `regioes` = n − #{arestas da MST com peso ≤ λ}, contadas na mesma MST dos cortes e sem gravar figuras.
 
 Opções comuns:
 
-| Opção                      | Efeito (padrão)                                                      |
-| -------------------------- | -------------------------------------------------------------------- |
-| `--modo cinza\|cor`        | Segmentar em cinza ou em cor (`cor`)                                 |
-| `--vizinhanca 4\|8`        | Vizinhança do grafo (`8`)                                            |
-| `--saida <pasta>`          | Pasta base das saídas (`saida`)                                      |
-| `--mediana`                | Filtro de mediana 3×3 antes de segmentar, como experimento adicional |
-| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução                    |
-| `--ajuda`                  | Mostra a ajuda                                                       |
+| Opção                      | Efeito (padrão)                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `--modo cinza\|cor`        | Segmentar em cinza ou em cor (`cor`)                                             |
+| `--vizinhanca 4\|8`        | Vizinhança do grafo (`8`)                                                        |
+| `--saida <pasta>`          | Pasta base das saídas (`saida`)                                                  |
+| `--mediana`                | Filtro de mediana 3×3 antes de segmentar, como experimento adicional             |
+| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução (no `cousty`, uma linha por λ) |
+| `--ajuda`                  | Mostra a ajuda                                                                   |
 
 ## Resultados
 
-Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png` ou `resultados/flor/cousty/cor/lambda40-v8_contornos.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. Hoje o `fh` já segue esta convenção (e o `copia` grava `original_copia.png`); o `cousty` passa a segui-la na issue #22 (por enquanto grava `lambda-<λ>_<tipo>.png` e `saliencia.png`, sem a vizinhança).
+Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`, `resultados/flor/cousty/cor/lambda40-v8_contornos.png` ou `resultados/flor/ift/cinza/flor-v8-fmax_custo.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. O `copia` grava `original_copia.png`.
 
 Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), seguidas de `-mediana` quando há o filtro, por exemplo `resultados/flor/ift/cinza/flor-v8-fmax_custo.png`, `resultados/flor/ift/cor/grade3x3-v8-fsum_regioes.png` ou `resultados/flor/ift/cinza/flor-v8-fmax-mediana_contornos.png`. Dois CSVs com o mesmo nome (ou que só diferem em `_` × `-`) geram o mesmo `<parâmetros>`, e a segunda execução sobrescreve a primeira; o nome é conferido antes do cálculo.
 
@@ -142,6 +144,10 @@ Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem past
 | `saliencia` | Mapa de saliência (Cousty)                       |
 | `custo`     | Mapa de custos (IFT)                             |
 | `sementes`  | Sementes desenhadas sobre a imagem (IFT)         |
+
+O `cousty` grava, para cada λ, `lambda<λ>-v<4|8>[-mediana]_<tipo>.png` e, uma vez por execução, `hierarquia-v<4|8>[-mediana]_saliencia.png`, uma visualização do mapa de saliência em que cada pixel recebe a maior saliência das suas arestas (o mapa, nas arestas, determina a hierarquia; a figura pode perder informação).
+
+O CSV de `--metricas` tem as colunas `imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,ms_leitura,ms_preproc,ms_grafo,ms_segmentacao,ms_saida`, com os tempos em milissegundos. No `cousty`, cada λ gera uma linha: `ms_leitura`, `ms_preproc` (conversão para cinza e mediana) e `ms_grafo` se repetem, porque são feitos uma vez; `ms_segmentacao` é o tempo da MST mais o do corte daquele λ, isto é, o tempo para obter aquela partição a partir do grafo, comparável ao da F&H; `ms_saida` é o das três figuras daquele λ. A árvore de partições, o mapa de saliência e a curva não entram no CSV; o tempo da MST, o de cada corte e o da saliência aparecem na saída padrão.
 
 A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **somente** por `make experimentos`, para que tudo o que o relatório mostra possa ser reproduzido.
 

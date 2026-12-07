@@ -81,12 +81,7 @@ int main(int argc, char* argv[]) {
 
         // segmentacao hierarquica de Cousty et al.
         if (op->metodo == "cousty") {
-            // filtros e metricas ainda nao integrados
-            if (op->mediana || !op->metricas.empty()) {
-                std::cerr << "Filtros e metricas ainda nao integrados\n";
-                return 1;
-            }
-            return executarCousty(*op, *img);
+            return executarCousty(*op, *img, msLeitura, msConversao);
         }
 
         // segmentacao por caminho minimo (Image Foresting Transform)

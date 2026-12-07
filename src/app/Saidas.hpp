@@ -16,6 +16,17 @@ std::string textoNumero(double valor);
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
                          const std::string& metodo, bool cinza, const std::string& parametros,
                          const std::string& tipo);
+// Campo de texto do CSV: entre aspas, com as aspas internas duplicadas.
+std::string campoCsv(const std::string& valor);
+
+// Acrescenta linhas (cada uma terminada por '\n') ao CSV, criando as pastas e escrevendo antes
+// o cabeçalho (sem '\n') quando o arquivo não existe ou está vazio. Lança std::runtime_error se
+// o arquivo já tiver outro cabeçalho (outras colunas), sem gravar nada, ou se não puder ser
+// aberto ou gravado (por exemplo, disco cheio). Não deve ser chamada por vários processos ao
+// mesmo tempo no mesmo arquivo.
+void acrescentarCsv(const std::string& arquivoCsv, const std::string& cabecalho,
+                    const std::string& linhas);
+
 // Uma linha do CSV de métricas; os tempos são em milissegundos.
 struct Medicao {
     std::string imagem, metodo, modo, parametros;
@@ -25,6 +36,7 @@ struct Medicao {
 
 // Acrescenta m como uma linha ao CSV, criando as pastas e o cabeçalho quando necessário.
 // Os tempos são gravados com 3 casas decimais fixas, sem notação científica. Lança
-// std::runtime_error se o arquivo não puder ser aberto ou gravado (por exemplo, disco
-// cheio). Não deve ser chamada por vários processos ao mesmo tempo no mesmo arquivo.
+// std::runtime_error se o arquivo já tiver outras colunas ou não puder ser aberto ou gravado
+// (por exemplo, disco cheio). Não deve ser chamada por vários processos ao mesmo tempo no
+// mesmo arquivo.
 void registrarMedicao(const std::string& arquivoCsv, const Medicao& m);

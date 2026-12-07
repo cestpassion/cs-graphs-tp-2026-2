@@ -86,6 +86,7 @@ $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
 # all, que deve continuar sendo a primeira regra (o alvo padrão). Exemplo:
 #   $(BUILD)/teste_opcoes$(EXE): src/app/Opcoes.cpp
 $(BUILD)/teste_felzenszwalb$(EXE): src/app/AppFH.cpp
+$(BUILD)/teste_cousty$(EXE): src/app/AppCousty.cpp
 $(BUILD)/teste_ift$(EXE): src/app/AppIFT.cpp
 $(BUILD)/teste_opcoes$(EXE): src/app/Opcoes.cpp
 

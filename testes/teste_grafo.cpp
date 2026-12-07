@@ -115,6 +115,20 @@ void testePesos() {
     VERIFICA_PERTO(pesoCor(preto, branco), 255.0, EPS);
     // O maior peso em cor é igual ao maior peso em cinza.
     VERIFICA_PERTO(pesoCor(branco, preto), pesoCinza(0, 255), EPS);
+
+    // Sem erro de arredondamento: entre dois cinzas, o peso de cor é EXATAMENTE o de cinza,
+    // para que um corte em λ inteiro dê o mesmo resultado nos dois modos, e nenhum peso passa
+    // de 255.
+    VERIFICA(pesoCor(preto, branco) == 255.0);
+    int diferentes = 0;
+    for (int d = 0; d <= 255; ++d) {
+        const std::uint8_t v = static_cast<std::uint8_t>(d);
+        const std::uint8_t cinzaD[3] = {v, v, v};
+        if (pesoCor(preto, cinzaD) != pesoCinza(0, v)) {
+            ++diferentes;
+        }
+    }
+    VERIFICA_IGUAL(diferentes, 0);
 }
 
 void testeGrafoDeImagem() {
