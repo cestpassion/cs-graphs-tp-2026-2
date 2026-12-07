@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -74,7 +75,11 @@ int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double ms
 
     // A mediana é um experimento adicional, aplicado antes de construir o grafo.
     auto inicio = Relogio::now();
-    const Imagem entrada = op.mediana ? filtroMediana3x3(img) : img;
+    std::optional<Imagem> filtrada;
+    if (op.mediana) {
+        filtrada = filtroMediana3x3(img);
+    }
+    const Imagem& entrada = filtrada ? *filtrada : img;
     // Pré-processamento: conversão para cinza (main) e mediana.
     const double msPreproc = msConversao + msDesde(inicio);
 

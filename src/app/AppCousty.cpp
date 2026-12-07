@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <iostream>
 #include <numeric>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -112,7 +113,11 @@ int executarCousty(const Opcoes& op, const Imagem& img, double msLeitura, double
     // Pré-processamento: conversão para cinza (main) e, com --mediana, o filtro de mediana,
     // aplicado antes do grafo, como na F&H. O método de Cousty et al. não tem suavização.
     auto inicio = Relogio::now();
-    const Imagem entrada = op.mediana ? filtroMediana3x3(img) : img;
+    std::optional<Imagem> filtrada;
+    if (op.mediana) {
+        filtrada = filtroMediana3x3(img);
+    }
+    const Imagem& entrada = filtrada ? *filtrada : img;
     const double msPreproc = msConversao + msDesde(inicio);
 
     // Grafo e MST: construídos UMA única vez para todos os níveis da hierarquia.

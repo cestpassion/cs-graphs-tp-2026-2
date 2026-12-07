@@ -4,8 +4,6 @@
 
 Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
-> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher), `cousty` (Cousty et al.), `ift` (Image Foresting Transform) e `arborescencia` (arborescência geradora mínima do grafo direcionado) já estão implementados. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
-
 ## Sobre
 
 Segmentar uma imagem é dividi-la em regiões cujos pixels se parecem entre si e se diferenciam das regiões vizinhas. Aqui o problema é tratado como **particionamento de vértices**:
@@ -14,21 +12,21 @@ Segmentar uma imagem é dividi-la em regiões cujos pixels se parecem entre si e
 - cada par de pixels vizinhos é ligado por uma aresta cujo peso mede o quanto eles diferem;
 - uma segmentação é uma partição desse grafo em subgrafos conexos.
 
-O programa deste trabalho, `grafoseg`, implementa três formas de obter essa partição, estudadas nos artigos indicados no enunciado. Ele também compara o comportamento delas em imagens em níveis de cinza e coloridas, e discute o que muda quando o grafo é direcionado.
+O programa deste trabalho, `grafoseg`, implementa as três formas de obter essa partição estudadas nos artigos indicados no enunciado (`fh`, `cousty` e `ift`) e, para o caso do grafo direcionado, uma quarta, pela arborescência geradora mínima (`arborescencia`). Ele compara os métodos em imagens em níveis de cinza e coloridas.
 
 ## Escopo do trabalho
 
 O enunciado está em [`docs/enunciado-tp-2026-2.pdf`](docs/enunciado-tp-2026-2.pdf). Em resumo:
 
-- [ ] Implementar em **C++** a segmentação por:
-  - [ ] **(a)** Árvore Geradora Mínima, segundo Felzenszwalb e Huttenlocher;
-  - [ ] **(b)** Árvore Geradora Mínima hierárquica, segundo Cousty, Najman, Kenmochi e Guimarães;
-  - [ ] **(c)** Caminho mínimo, pela _Image Foresting Transform_ de Falcão, Stolfi e Lotufo.
-- [ ] Discutir como as **três** metodologias se correlacionam: semelhanças e diferenças.
-- [ ] **Mostrar**, com figuras e números, o comportamento em imagens **em níveis de cinza e coloridas**.
-- [ ] Responder: **se o grafo for direcionado, como fica a Árvore Geradora Mínima?**
-- [ ] Relatório de até **4 páginas** no modelo **JBCS**, entregue em PDF **e** em `.tex`, com as **responsabilidades de cada integrante**.
-- [ ] Entrega no Canvas até **23:59 de 07/12/2026**.
+- Implementar em **C++** a segmentação por:
+  - **(a)** Árvore Geradora Mínima, segundo Felzenszwalb e Huttenlocher;
+  - **(b)** Árvore Geradora Mínima hierárquica, segundo Cousty, Najman, Kenmochi e Guimarães;
+  - **(c)** Caminho mínimo, pela _Image Foresting Transform_ de Falcão, Stolfi e Lotufo.
+- Discutir como as **três** metodologias se correlacionam: semelhanças e diferenças.
+- **Mostrar**, com figuras e números, o comportamento em imagens **em níveis de cinza e coloridas**.
+- Responder: **se o grafo for direcionado, como fica a Árvore Geradora Mínima?**
+- Relatório de até **4 páginas** no modelo **JBCS**, entregue em PDF **e** em `.tex`, com as **responsabilidades de cada integrante**.
+- Entrega no Canvas até **23:59 de 07/12/2026**.
 
 A avaliação considera qualidade do código (20%), qualidade do texto (30%) e correção da solução (50%). Pode haver entrevistas individuais, então todos precisam dominar o trabalho inteiro.
 
@@ -39,7 +37,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 - a suavização gaussiana com σ = 0,8;
 - a segmentação de imagens coloridas canal a canal, com interseção dos resultados (`--estrategia-cor canais`; a alternativa `rgb`, uma única execução com o peso de cor, é uma variação para comparar).
 
-Da implementação pública dos autores, e não do texto do artigo, vem o tamanho mínimo de região (`--tam-min`): numa passada final, sem consultar o critério acima, cada região menor que o mínimo é unida a uma vizinha.
+Da implementação pública dos autores, e não do texto do artigo, vem o tamanho mínimo de região (`--tam-min`): numa passada final, sem consultar o critério acima, cada região menor que o mínimo é unida a uma vizinha. Na estratégia `canais`, essa passada roda em cada canal e, por adaptação nossa, de novo depois da interseção, com o peso de cor.
 
 **Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ (o artigo usa "menos que λ"; com pesos inteiros, o corte λ do programa é o nível λ + 1 do artigo). Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida, sem perda, no **mapa de saliência**, que atribui a cada aresta o menor λ em que suas extremidades passam a pertencer à mesma região (na convenção do programa; na Eq. 6 do artigo é esse mínimo − 1, com o mesmo valor).
 
@@ -84,9 +82,9 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 | Identificadores        | Em português, sem acentos (`construirGrafo`, `ConjuntosDisjuntos`)                                                                          |
 | Pixel → vértice        | `indice = y * largura + x`, origem no canto superior esquerdo                                                                               |
 | Imagens                | Sempre 1 canal (cinza) ou 3 canais (RGB); o canal alfa é descartado na leitura                                                              |
-| Cinza                  | Luminância `0,299 R + 0,587 G + 0,114 B`                                                                                                    |
+| Cinza                  | Luminância `0,299 R + 0,587 G + 0,114 B`, arredondada para o inteiro mais próximo |
 | Pesos                  | Na mesma escala [0, 255] nos dois modos: `\|p − q\|` em cinza e `‖p − q‖ / √3` em cor. Assim `k` e `λ` significam o mesmo em cinza e em cor |
-| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1` (exceção: a IFT, que mantém os rótulos das sementes)                            |
+| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1` (exceção: a IFT, que mantém os rótulos das sementes e usa −1 em pixel inalcançável) |
 | Entradas               | Recebidas por `const&`; nenhuma função altera o que recebe                                                                                  |
 | Erros                  | Mensagem clara e código de saída diferente de 0                                                                                             |
 | Testes                 | Um arquivo por módulo em `testes/`, executados por `make testes` e pelo CI                                                                  |
@@ -98,9 +96,9 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 - `make` (no Windows, `mingw32-make`).
 - LaTeX com **XeLaTeX**, porque o modelo JBCS usa `fontspec`. No Overleaf: _Menu → Compiler → XeLaTeX_.
 
-## Uso previsto
+## Uso
 
-> Esta interface é a especificação da issue #1. Todos os métodos estão implementados: `copia`, `fh`, `cousty`, `ift` e `arborescencia`. `make experimentos` regenera `resultados/` (ver [Experimentos](#experimentos)). `--mediana` e `--metricas` valem para todos os métodos, exceto o `copia`.
+Todos os métodos estão implementados: `copia`, `fh`, `cousty`, `ift` e `arborescencia`. `make experimentos` regenera `resultados/` (ver [Experimentos](#experimentos)). `--mediana` e `--metricas` valem para todos os métodos, exceto o `copia`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -108,13 +106,23 @@ make testes             # compila e roda todos os testes
 make experimentos       # regenera resultados/ a partir de dados/
 
 ./build/grafoseg <método> <imagem> [opções]
+
+# exemplos, com as saídas em saida/coffee/<método>/<modo>/
+./build/grafoseg copia dados/imagens/coffee.png             # original_copia.png
+./build/grafoseg fh dados/imagens/coffee.png --k 300        # k300-min20-s0.8-canais-v8_*.png
+./build/grafoseg cousty dados/imagens/coffee.png --lambdas 40
+#   lambda40-v8_*.png e hierarquia-v8_saliencia.png
+./build/grafoseg ift dados/imagens/coffee.png --modo cinza --sementes dados/sementes/coffee.csv
+#   coffee-v8-fmax_*.png
+./build/grafoseg arborescencia dados/imagens/coffee.png --modo cinza --lambda 30 --alfa 1
+#   lambda30-alfa1-v8_*.png
 ```
 
 | Método          | Opções específicas (padrão)                                                              |
 | --------------- | ---------------------------------------------------------------------------------------- |
 | `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`)      |
 | `cousty`        | `--lambdas 10,20,40,80`; `--curva <arquivo.csv>` (nenhum): curva regiões × λ, ver abaixo |
-| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`; `--custo max\|soma` (`max`)   |
+| `ift`           | `--sementes <arquivo.csv>` ou `--grade LxC` (`3x3`, usada quando não há `--sementes`); `--custo max\|soma` (`max`) |
 | `arborescencia` | `--lambda 30` (custo do arco da raiz virtual), `--alfa 1.0` (`0` = simétrico)            |
 | `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                         |
 
@@ -127,15 +135,15 @@ Opções comuns:
 | `--modo cinza\|cor`        | Segmentar em cinza ou em cor (`cor`)                                             |
 | `--vizinhanca 4\|8`        | Vizinhança do grafo (`8`)                                                        |
 | `--saida <pasta>`          | Pasta base das saídas (`saida`)                                                  |
-| `--mediana`                | Filtro de mediana 3×3 antes de segmentar, como experimento adicional             |
-| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução (no `cousty`, uma linha por λ) |
+| `--mediana`                | Filtro de mediana 3×3 antes de segmentar, como experimento adicional (desativado; não vale no `copia`) |
+| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução (no `cousty`, uma linha por λ) (nenhum; não vale no `copia`) |
 | `--ajuda`                  | Mostra a ajuda                                                                   |
 
 ## Resultados
 
-Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`, `resultados/flor/cousty/cor/lambda40-v8_contornos.png`, `resultados/flor/ift/cinza/flor-v8-fmax_custo.png` ou `resultados/flor/arborescencia/cinza/lambda30-alfa1-v8_media.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. O `copia` grava `original_copia.png`.
+Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/coffee/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`, `resultados/coffee/cousty/cor/lambda46-v8_contornos.png`, `resultados/coffee/ift/cinza/coffee-v8-fmax_custo.png` ou `resultados/coffee/arborescencia/cinza/lambda30-alfa1-v8_media.png`. A estratégia de cor da `fh` só entra no nome em imagens de 3 canais (na `camera`, de 1 canal, `resultados/camera/fh/cor/k300-min20-s0.8-v8_regioes.png`). Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. O `copia` grava `original_copia.png`.
 
-Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), seguidas de `-mediana` quando há o filtro, por exemplo `resultados/flor/ift/cinza/flor-v8-fmax_custo.png`, `resultados/flor/ift/cor/grade3x3-v8-fsum_regioes.png` ou `resultados/flor/ift/cinza/flor-v8-fmax-mediana_contornos.png`. Dois CSVs com o mesmo nome (ou que só diferem em `_` × `-`) geram o mesmo `<parâmetros>`, e a segunda execução sobrescreve a primeira; o nome é conferido antes do cálculo.
+Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), seguidas de `-mediana` quando há o filtro, por exemplo `resultados/coffee/ift/cinza/coffee-v8-fmax_custo.png`, `resultados/coffee/ift/cor/coffee-v8-fsum_regioes.png`, `resultados/coffee/ift/cor/grade3x3-v8-fmax_regioes.png` ou `resultados/formas_ruido/ift/cinza/formas-ruido-v8-fmax-mediana_contornos.png`. Dois CSVs com o mesmo nome (ou que só diferem em `_` × `-`) geram o mesmo `<parâmetros>`, e a segunda execução sobrescreve a primeira; o nome é conferido antes do cálculo.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |
@@ -158,7 +166,7 @@ A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **so
 
 | Método          | Parâmetros                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------- |
-| `fh`            | `k` ∈ {100, 300, 1000}, tamanho mínimo 20, σ = 0,8; em cor, estratégias `canais` e `rgb`         |
+| `fh`            | `k` ∈ {100, 300, 1000}, tamanho mínimo 20, σ = 0,8; em cor, estratégias `canais` e `rgb` (na `camera`, de 1 canal, uma só execução) |
 | `cousty`        | em cada imagem e modo, os menores λ inteiros da curva com no máximo 1000, 100 e 10 regiões     |
 | `ift`           | sementes de `dados/sementes/` com `f_max` e `f_sum`; grade 3×3 com `f_max` como comparação      |
 | `arborescencia` | λ = 30 com α = 0 (simétrica) e α = 1 (assimétrica)                                              |
@@ -184,7 +192,7 @@ Conferido em todo PR (pelo [template](.github/pull_request_template.md)) e novam
 **Código**
 
 - [ ] Compila sem warnings, `make testes` passa e o CI está verde.
-- [ ] Contratos respeitados: `const&`, `Rotulos` contíguos, saídas gravadas pelo caminho padrão e sem canal alfa, código de saída ≠ 0 em erro.
+- [ ] Contratos respeitados: `const&`, `Rotulos` contíguos (exceto a IFT, ver Convenções), saídas gravadas pelo caminho padrão e sem canal alfa, código de saída ≠ 0 em erro.
 - [ ] Sem código morto nem saídas de depuração.
 
 **Correção**

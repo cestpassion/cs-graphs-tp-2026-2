@@ -13,7 +13,7 @@ Closes #
 ## Contratos (README → Convenções)
 
 - [ ] Funções recebem a entrada por `const&` e não a modificam
-- [ ] Segmentadores devolvem `Rotulos` contíguos `0..R-1`
+- [ ] Segmentadores devolvem `Rotulos` contíguos `0..R-1` (exceção documentada: IFT)
 - [ ] Saídas gravadas por `caminhoSaida(...)`, em RGB e sem canal alfa
 - [ ] Erros retornam código de saída ≠ 0, com mensagem clara
 

@@ -9,6 +9,13 @@
 // std::invalid_argument se o valor não for finito.
 std::string textoNumero(double valor);
 
+// textoNumero(valor) para o nome das saídas, validado antes de segmentar: lança
+// std::invalid_argument, citando o parametro, se o texto não representar o valor
+// exatamente (mais de 6 casas decimais) ou passar de 20 caracteres. Sem isso, alfa 1e-7
+// viraria "alfa0" e sobrescreveria outra saída, e um valor enorme geraria um nome de
+// arquivo longo demais só depois de segmentar a imagem toda.
+std::string numeroNoNome(const std::string& parametro, double valor);
+
 // Monta o caminho <pasta>/<imagem>/<metodo>/<cinza|cor>/<parametros>_<tipo>.png. Dentro de
 // parametros os termos são separados por "-" (ex.: "k300-min20-s0.8-canais-v8"), porque o
 // "_" separa os parâmetros do tipo. Lança std::invalid_argument se parametros ou tipo

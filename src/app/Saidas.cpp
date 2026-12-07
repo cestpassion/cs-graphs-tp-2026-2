@@ -1,5 +1,6 @@
 #include "app/Saidas.hpp"
 #include <cmath>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -10,6 +11,9 @@
 
 namespace {
 // Parâmetros e tipo formam o nome do arquivo e não podem criar pastas nem ambiguidade.
+// Maior texto aceito para um número no nome das saídas.
+constexpr std::size_t maxCaracteresNumero = 20;
+
 void validarTermo(const std::string& valor, const std::string& nome) {
     if (valor.empty() || valor.find_first_of("_/\\") != std::string::npos) {
         throw std::invalid_argument(nome + " invalido no nome de saida: \"" + valor +
@@ -32,6 +36,18 @@ std::string textoNumero(double valor) {
         texto.pop_back();
     }
     return texto == "-0" ? "0" : texto;
+}
+
+std::string numeroNoNome(const std::string& parametro, double valor) {
+    const std::string texto = textoNumero(valor);
+    if (texto.size() > maxCaracteresNumero || std::stod(texto) != valor) {
+        std::ostringstream lido;
+        lido << valor;
+        throw std::invalid_argument(parametro + " " + lido.str() +
+                                    " nao cabe no nome das saidas (use no maximo 6 casas "
+                                    "decimais e 20 caracteres)");
+    }
+    return texto;
 }
 
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,

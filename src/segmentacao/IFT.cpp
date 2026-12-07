@@ -13,16 +13,12 @@
 namespace {
 
 // converte string para inteiro garantindo que so tem digitos (tirando espacos das pontas)
-bool lerInteiroEstrito(std::string texto, int& valor) {
-    while (!texto.empty() && std::isspace(static_cast<unsigned char>(texto.front()))) {
-        texto.erase(texto.begin());
-    }
-    while (!texto.empty() && std::isspace(static_cast<unsigned char>(texto.back()))) {
-        texto.pop_back();
-    }
-
-    if (texto.empty())
+bool lerInteiroEstrito(const std::string& campo, int& valor) {
+    const std::size_t ini = campo.find_first_not_of(" \t\r\n\f\v");
+    if (ini == std::string::npos)
         return false;
+    const std::size_t fim = campo.find_last_not_of(" \t\r\n\f\v");
+    const std::string texto = campo.substr(ini, fim - ini + 1);
 
     for (std::size_t i = 0; i < texto.size(); i++) {
         if (i == 0 && texto[i] == '-')
@@ -252,7 +248,6 @@ std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int 
         return std::nullopt;
     }
 
-    erro.clear();
     return sementes;
 }
 
@@ -261,12 +256,11 @@ std::vector<Semente> sementesEmGrade(int largura, int altura, int linhas, int co
         throw std::invalid_argument("Parametros invalidos para criacao da grade.");
     }
     if (linhas > altura || colunas > largura) {
-        throw std::invalid_argument("Erro na grade: dimensoes excedem a imagem.");
+        throw std::invalid_argument("Grade maior que a imagem.");
     }
     const long long totalSementes = static_cast<long long>(linhas) * colunas;
     if (totalSementes > std::numeric_limits<int>::max()) {
-        throw std::invalid_argument(
-            "Erro na grade: quantidade de rotulos excede o limite suportado.");
+        throw std::invalid_argument("Grade com mais rotulos que o limite suportado.");
     }
 
     std::vector<Semente> sementes;
@@ -285,7 +279,7 @@ std::vector<Semente> sementesEmGrade(int largura, int altura, int linhas, int co
             const int centroX = static_cast<int>((inicioX + fimX) / 2);
 
             if (centroX < 0 || centroX >= largura || centroY < 0 || centroY >= altura) {
-                throw std::logic_error("Erro na grade: coordenada de semente fora da imagem.");
+                throw std::logic_error("Coordenada de semente da grade fora da imagem.");
             }
 
             sementes.push_back(Semente{centroX, centroY, proximoRotulo});
