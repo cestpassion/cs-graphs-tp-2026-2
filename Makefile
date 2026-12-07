@@ -105,9 +105,10 @@ $(ALVOS_TESTES): teste-%: $(BUILD)/teste_%$(EXE)
 	$(EXECUTAR)
 
 # Experimentos
-experimentos: all 
-	@echo Script de experimentos ainda nao integrado. 
-	@exit 1
+# Regenera resultados/ (figuras, metricas.csv e curva_cousty.csv) a partir de dados/.
+# No Windows, precisa do bash do Git no PATH.
+experimentos: all
+	bash scripts/experimentos.sh $(BUILD)/grafoseg$(EXE)
 
 # Remove os arquivos compilados
 limpar:
