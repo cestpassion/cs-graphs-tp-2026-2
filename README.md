@@ -61,7 +61,7 @@ A IFT é a única exceção à regra dos `Rotulos` contíguos: cada pixel guarda
 │   └── sementes/         # sementes da IFT, uma lista por imagem
 ├── docs/                 # enunciado e material de estudo
 │   └── artigos/          # artigos de referência do enunciado
-├── relatorio/            # relatório em LaTeX, modelo JBCS
+├── relatorio/            # relatório em LaTeX, modelo JBCS: main.tex, referencias.bib, o PDF e o zip para o Overleaf
 │   └── figuras/          # figuras usadas no relatório
 ├── resultados/           # saídas oficiais dos experimentos e métricas
 ├── scripts/              # automação dos experimentos
