@@ -197,12 +197,24 @@ def escrever_readme(linhas, imagens):
         "rode `make experimentos` e depois `python3 scripts/figuras.py` (veja a seção "
         "[Experimentos](../README.md#experimentos) do README principal).\n"
     )
+    # No cousty, uma execução grava uma linha por λ: sem o λ, sobra uma chave por execução.
+    execucoes = len(
+        {
+            (l["imagem"], l["metodo"], l["modo"], l["parametros"].split("-", 1)[1])
+            if l["metodo"] == "cousty"
+            else (l["imagem"], l["metodo"], l["modo"], l["parametros"])
+            for l in linhas
+        }
+    )
     escreve(
-        f"São {len(linhas)} execuções do `grafoseg` sobre as {len(imagens)} imagens de "
+        f"São {execucoes} execuções do `grafoseg` ({len(linhas)} linhas em `metricas.csv`, "
+        f"porque o `cousty` grava uma por λ) sobre as {len(imagens)} imagens de "
         "[`dados/imagens/`](../dados/imagens), com os quatro métodos: Felzenszwalb e "
-        "Huttenlocher (F&H), Cousty et al., IFT e arborescência geradora mínima. Todas rodam em "
-        "cinza e em cor, com vizinhança 8. Os tempos são de uma única execução e variam com a "
-        "máquina e a carga; o número de regiões e as figuras dependem só do código e dos dados.\n"
+        "Huttenlocher (F&H), Cousty et al., IFT e arborescência geradora mínima. Cada "
+        "configuração roda em cinza e em cor, com vizinhança 8, com duas exceções: a `coffee` "
+        "com vizinhança 4 e a `camera` com λ = 60 e α = 1, só em cinza. Os tempos são de uma "
+        "única execução e variam com a máquina e a carga; o número de regiões e as figuras "
+        "dependem só do código e dos dados.\n"
     )
     escreve(
         "**Sumário:** [organização da pasta](#organização-da-pasta) · "

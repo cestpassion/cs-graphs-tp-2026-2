@@ -142,7 +142,7 @@ Opções comuns:
 
 Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/coffee/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`, `resultados/coffee/cousty/cor/lambda46-v8_contornos.png`, `resultados/coffee/ift/cinza/coffee-v8-fmax_custo.png` ou `resultados/coffee/arborescencia/cinza/lambda30-alfa1-v8_media.png`. A estratégia de cor da `fh` só entra no nome em imagens de 3 canais (na `camera`, de 1 canal, `resultados/camera/fh/cor/k300-min20-s0.8-v8_regioes.png`). Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. O `copia` grava `original_copia.png`.
 
-Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), seguidas de `-mediana` quando há o filtro, por exemplo `resultados/coffee/ift/cinza/coffee-v8-fmax_custo.png`, `resultados/coffee/ift/cor/coffee-v8-fsum_regioes.png`, `resultados/coffee/ift/cor/grade3x3-v8-fmax_regioes.png` ou `resultados/formas_ruido/ift/cinza/formas-ruido-v8-fmax-mediana_contornos.png`. Dois CSVs com o mesmo nome (ou que só diferem em `_` × `-`) geram o mesmo `<parâmetros>`, e a segunda execução sobrescreve a primeira; o nome é conferido antes do cálculo.
+Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), seguidas de `-mediana` quando há o filtro, por exemplo `resultados/coffee/ift/cinza/coffee-v8-fmax_custo.png`, `resultados/coffee/ift/cor/coffee-v8-fsum_regioes.png`, `resultados/coffee/ift/cor/grade3x3-v8-fmax_regioes.png` ou `resultados/formas_ruido/ift/cinza/formas-ruido-v8-fmax-mediana_contornos.png`. Dois CSVs com o mesmo nome (ou que só diferem em `_` × `-`), ou um CSV chamado `grade<L>x<C>.csv` e a grade `LxC` (inclusive a padrão, `3x3`), geram o mesmo `<parâmetros>`, e a segunda execução sobrescreve a primeira; o nome é conferido antes do cálculo.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |
@@ -163,7 +163,7 @@ A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **so
 
 O que cada arquivo de `resultados/` contém, a galeria das segmentações, as tabelas por método e as principais observações estão em [`resultados/README.md`](resultados/README.md).
 
-`make experimentos` compila o programa e roda `scripts/experimentos.sh`, que apaga e regenera `resultados/` a partir de `dados/` em menos de um minuto, preservando só o `resultados/README.md`. O script grava as figuras de cada execução, `resultados/metricas.csv`, com uma linha por execução (no `cousty`, uma por λ), e `resultados/curva_cousty.csv`, com as regiões × λ do Cousty para λ = 0..255. No Windows, ele precisa do `bash` do Git no `PATH`. Os parâmetros ficam fixos no início do script, sempre em cinza e em cor e com vizinhança 8:
+`make experimentos` compila o programa e roda `scripts/experimentos.sh`, que apaga e regenera `resultados/` a partir de `dados/` em menos de um minuto, preservando só o `resultados/README.md`. O script grava as figuras de cada execução, `resultados/metricas.csv`, com uma linha por execução (no `cousty`, uma por λ), e `resultados/curva_cousty.csv`, com as regiões × λ do Cousty para λ = 0..255. No Windows, ele precisa do `bash` do Git no `PATH`. Os parâmetros são fixos, escritos direto nos comandos do script e resumidos no comentário do início dele, sempre em cinza e em cor e com vizinhança 8:
 
 | Método          | Parâmetros                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------- |
@@ -172,7 +172,7 @@ O que cada arquivo de `resultados/` contém, a galeria das segmentações, as ta
 | `ift`           | sementes de `dados/sementes/` com `f_max` e `f_sum`; grade 3×3 com `f_max` como comparação      |
 | `arborescencia` | λ = 30 com α = 0 (simétrica) e α = 1 (assimétrica)                                              |
 
-Há também três execuções extras para comentar no relatório:
+Há também três comparações extras (sete execuções a mais) para comentar no relatório:
 
 - vizinhança 4 × 8, com a `fh` e k = 300, na `coffee`;
 - com e sem mediana, com a `fh` e a `ift`, na `formas_ruido`;

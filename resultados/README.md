@@ -2,7 +2,7 @@
 
 > Este arquivo é **gerado** por `scripts/figuras.py` a partir de `metricas.csv`, `curva_cousty.csv` e das figuras desta pasta: não o edite à mão. Para regenerar tudo, rode `make experimentos` e depois `python3 scripts/figuras.py` (veja a seção [Experimentos](../README.md#experimentos) do README principal).
 
-São 150 execuções do `grafoseg` sobre as 6 imagens de [`dados/imagens/`](../dados/imagens), com os quatro métodos: Felzenszwalb e Huttenlocher (F&H), Cousty et al., IFT e arborescência geradora mínima. Todas rodam em cinza e em cor, com vizinhança 8. Os tempos são de uma única execução e variam com a máquina e a carga; o número de regiões e as figuras dependem só do código e dos dados.
+São 130 execuções do `grafoseg` (150 linhas em `metricas.csv`, porque o `cousty` grava uma por λ) sobre as 6 imagens de [`dados/imagens/`](../dados/imagens), com os quatro métodos: Felzenszwalb e Huttenlocher (F&H), Cousty et al., IFT e arborescência geradora mínima. Cada configuração roda em cinza e em cor, com vizinhança 8, com duas exceções: a `coffee` com vizinhança 4 e a `camera` com λ = 60 e α = 1, só em cinza. Os tempos são de uma única execução e variam com a máquina e a carga; o número de regiões e as figuras dependem só do código e dos dados.
 
 **Sumário:** [organização da pasta](#organização-da-pasta) · [arquivos de métricas](#arquivos-de-métricas) · [imagens e parâmetros](#imagens-e-parâmetros) · [galeria](#galeria) · [F&H](#felzenszwalb-e-huttenlocher-fh) · [Cousty](#cousty-et-al) · [IFT](#ift) · [arborescência](#arborescência-geradora-mínima) · [tempo de segmentação](#tempo-de-segmentação) · [comparações extras](#comparações-extras) · [o que os resultados mostram](#o-que-os-resultados-mostram)
 
