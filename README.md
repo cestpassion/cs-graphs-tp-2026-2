@@ -283,10 +283,10 @@ Grafos direcionados:
       </a>
     </td>
     <td align="center" width="140">
-      <a href="https://github.com/JooaoPedro15" title="Joao Pedro Costa">
-        <img src="https://github.com/JooaoPedro15.png?size=100" width="100px;" alt="Foto de Joao Pedro Costa"/><br>
+      <a href="https://github.com/JooaoPedro15" title="João Pedro Costa">
+        <img src="https://github.com/JooaoPedro15.png?size=100" width="100px;" alt="Foto de João Pedro Costa"/><br>
         <sub>
-          <img src="https://img.shields.io/badge/-Joao%20Pedro%20Costa-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Joao Pedro Costa">
+          <img src="https://img.shields.io/badge/-Jo%C3%A3o%20Pedro%20Costa-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub João Pedro Costa">
         </sub>
       </a>
     </td>
@@ -296,10 +296,10 @@ Grafos direcionados:
 <table width="560">
   <tr>
     <td align="center" width="140">
-      <a href="https://github.com/LarissaVarella77" title="LarissaVarella77">
-        <img src="https://github.com/LarissaVarella77.png?size=100" width="100px;" alt="Foto de LarissaVarella77"/><br>
+      <a href="https://github.com/LarissaVarella77" title="Larissa Varella">
+        <img src="https://github.com/LarissaVarella77.png?size=100" width="100px;" alt="Foto de Larissa Varella"/><br>
         <sub>
-          <img src="https://img.shields.io/badge/-LarissaVarella77-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub LarissaVarella77">
+          <img src="https://img.shields.io/badge/-Larissa%20Varella-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub Larissa Varella">
         </sub>
       </a>
     </td>
