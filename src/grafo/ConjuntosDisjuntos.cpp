@@ -10,7 +10,7 @@ ConjuntosDisjuntos::ConjuntosDisjuntos(int n) : pai_(n), tamanho_(n, 1), numConj
 }
 
 int ConjuntosDisjuntos::raiz(int x) {
-    // Sobe até a raiz (sem recursão, para não estourar a pilha).
+    // Sobe até a raiz, sem recursão.
     int raizEncontrada = x;
     while (pai_[raizEncontrada] != raizEncontrada) {
         raizEncontrada = pai_[raizEncontrada];
