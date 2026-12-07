@@ -6,8 +6,12 @@
 #include <queue>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
+#include "app/AppFH.hpp"
+#include "app/Opcoes.hpp"
+#include "app/Saidas.hpp"
 #include "grafo/GrafoImagem.hpp"
 #include "segmentacao/Felzenszwalb.hpp"
 #include "verifica.hpp"
@@ -295,6 +299,25 @@ void testeParametrosInvalidos() {
     VERIFICA(lancaInvalido([&] { segmentarFH(imagemConstante(4, 4, 1, 0), Vizinhanca::Oito, p); }));
 }
 
+void testeNomeParametros() {
+    // Padrões: k 300, tam-min 20, sigma 0.8, estratégia canais e vizinhança 8.
+    Opcoes op;
+    VERIFICA_IGUAL(textoParametrosFH(op, 3), std::string("k300-min20-s0.8-canais-v8"));
+    // Imagem de 1 canal (modo cinza ou entrada em cinza): a estratégia não tem efeito.
+    VERIFICA_IGUAL(textoParametrosFH(op, 1), std::string("k300-min20-s0.8-v8"));
+    op.k = 1000;
+    op.sigma = 0;
+    op.estrategiaCor = "rgb";
+    op.vizinhanca = 4;
+    op.mediana = true;
+    VERIFICA_IGUAL(textoParametrosFH(op, 3), std::string("k1000-min20-s0-rgb-v4-mediana"));
+    VERIFICA_IGUAL(textoParametrosFH(op, 1), std::string("k1000-min20-s0-v4-mediana"));
+    op.k = 2.5;
+    VERIFICA_IGUAL(
+        caminhoSaida("resultados", "flor", "fh", false, textoParametrosFH(op, 3), "media"),
+        std::string("resultados/flor/fh/cor/k2.5-min20-s0-rgb-v4-mediana_media.png"));
+}
+
 void tempo800x600() {
     const Imagem img = imagemAleatoria(800, 600, 3, 5);
     for (EstrategiaCor cor : {EstrategiaCor::Canais, EstrategiaCor::Rgb}) {
@@ -321,6 +344,7 @@ int main() {
     testeGrafoNaoMuda();
     testeCorrelacaoComCousty();
     testeParametrosInvalidos();
+    testeNomeParametros();
     tempo800x600();
     return resultadoVerifica();
 }

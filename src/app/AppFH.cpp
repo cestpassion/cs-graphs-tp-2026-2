@@ -4,8 +4,6 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
-#include <locale>
-#include <sstream>
 #include <string>
 
 #include "app/Saidas.hpp"
@@ -22,26 +20,24 @@ double msDesde(Relogio::time_point inicio) {
     return std::chrono::duration<double, std::milli>(Relogio::now() - inicio).count();
 }
 
-// Parâmetros no nome dos arquivos, com ponto decimal independente do locale, por exemplo
-// "k300_tam20_sigma0.8_canais". A estratégia de cor só aparece no modo cor.
-std::string textoParametros(const Opcoes& op) {
-    std::ostringstream s;
-    s.imbue(std::locale::classic());
-    s << "k" << op.k << "_tam" << op.tamMin << "_sigma" << op.sigma;
-    if (op.modo == "cor") {
-        s << "_" << op.estrategiaCor;
-    }
-    if (op.mediana) {
-        s << "_mediana";
-    }
-    return s.str();
-}
-
 }  // namespace
+
+std::string textoParametrosFH(const Opcoes& op, int canais) {
+    std::string texto =
+        "k" + textoNumero(op.k) + "-min" + std::to_string(op.tamMin) + "-s" + textoNumero(op.sigma);
+    if (canais == 3) {
+        texto += "-" + op.estrategiaCor;
+    }
+    texto += "-v" + std::to_string(op.vizinhanca);
+    if (op.mediana) {
+        texto += "-mediana";
+    }
+    return texto;
+}
 
 int executarFH(const Opcoes& op, const Imagem& img, double msLeitura) {
     const std::string nome = std::filesystem::path(op.imagem).stem().string();
-    const std::string parametros = textoParametros(op);
+    const std::string parametros = textoParametrosFH(op, img.canais);
     const bool cinza = op.modo == "cinza";
 
     ParametrosFH p;

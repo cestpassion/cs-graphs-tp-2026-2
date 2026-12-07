@@ -127,7 +127,7 @@ Opções comuns:
 
 ## Resultados
 
-Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40_contornos.png`.
+Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40-v8_contornos.png` ou `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |

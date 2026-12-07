@@ -1,6 +1,7 @@
 #include "app/AppCousty.hpp"
 #include "app/AppFH.hpp"
 #include "app/Opcoes.hpp"
+#include "app/Saidas.hpp"
 #include "imagem/Imagem.hpp"
 
 #include <chrono>
@@ -54,16 +55,16 @@ int main(int argc, char* argv[]) {
             const std::string nome = std::filesystem::path(op->imagem).stem().string();
 
             // define o caminho de saida
-            const std::filesystem::path destino = std::filesystem::path(op->saida) / nome /
-                                                  op->metodo / op->modo / "original_copia.png";
+            const std::string destino =
+                caminhoSaida(op->saida, nome, "copia", op->modo == "cinza", "original", "copia");
 
             // salva imagem
-            if (!img->salvar(destino.string())) {
-                std::cerr << "Erro ao salvar imagem: " << destino.string() << "\n";
+            if (!img->salvar(destino)) {
+                std::cerr << "Erro ao salvar imagem: " << destino << "\n";
                 return 1;
             }
 
-            std::cout << "Imagem salva em: " << destino.string() << "\n";
+            std::cout << "Imagem salva em: " << destino << "\n";
             return 0;
         }
 
