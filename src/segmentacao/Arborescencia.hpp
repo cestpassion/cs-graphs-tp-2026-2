@@ -1,0 +1,30 @@
+#pragma once
+
+#include <vector>
+
+#include "grafo/GrafoDirecionado.hpp"
+#include "segmentacao/Rotulos.hpp"
+
+// Arborescência geradora de custo mínimo (Chu e Liu, 1965; Edmonds, 1967), o análogo da
+// MST num grafo direcionado: cada vértice v ≠ raiz recebe exatamente um arco de entrada e
+// todos são alcançáveis a partir da raiz. Kruskal e Prim não servem aqui (contraexemplo
+// e discussão na issue #7).
+
+struct Arborescencia {
+    std::vector<int> pai;  // pai[v] = origem do arco escolhido que entra em v; pai[raiz] = −1
+    double custo = 0;      // soma dos pesos dos arcos escolhidos
+    bool existe = false;  // false se algum vértice for inalcançável; aí pai fica vazio e custo 0
+};
+
+// Chu-Liu/Edmonds iterativo: cada rodada escolhe o arco de entrada mais barato de cada
+// vértice, contrai todos os ciclos formados e repondera os arcos que entram neles; no fim
+// os ciclos são expandidos, e cada pai[v] corresponde a um arco real de g. Laços são
+// ignorados. O(V·E) no pior caso. Lança std::invalid_argument se a raiz ou algum arco
+// estiver fora de [0, numVertices) ou se algum peso não for finito.
+Arborescencia chuLiuEdmonds(const GrafoDirecionado& g, int raiz);
+
+// Segmentação com raiz virtual r* = numVertices e um arco r*→v de custo lambda para todo
+// pixel v: cada subárvore pendurada em r* na arborescência mínima é uma região, e lambda
+// controla a granularidade. Rótulos contíguos de 0 a R − 1 na ordem dos pixels. Lança
+// std::invalid_argument se lambda não for finito e ≥ 0 ou se g for inválido (como acima).
+Rotulos segmentarArborescencia(const GrafoDirecionado& g, double lambda);
