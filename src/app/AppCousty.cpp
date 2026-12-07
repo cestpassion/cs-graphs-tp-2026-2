@@ -33,6 +33,11 @@ std::string textoVizinhancaMediana(const Opcoes& op) {
     return "-v" + std::to_string(op.vizinhanca) + (op.mediana ? "-mediana" : "");
 }
 
+// Maior nome de arquivo (sem a pasta) nos sistemas de arquivos comuns (ext4, NTFS, APFS) e
+// tamanho do maior sufixo de um corte, "_contornos.png".
+constexpr std::size_t maxNomeArquivo = 255;
+constexpr std::size_t maiorSufixo = 14;
+
 bool salvar(const Imagem& img, const std::string& caminho) {
     if (!img.salvar(caminho)) {
         std::cerr << "Erro ao salvar imagem: " << caminho << "\n";
@@ -49,6 +54,24 @@ std::string textoParametrosCousty(const Opcoes& op, double lambda) {
 
 std::string textoParametrosHierarquia(const Opcoes& op) {
     return "hierarquia" + textoVizinhancaMediana(op);
+}
+
+std::vector<std::string> parametrosDosLambdas(const Opcoes& op) {
+    std::vector<std::string> parametros;
+    std::set<std::string> nomesUsados;
+    for (double lambda : op.lambdas) {
+        parametros.push_back(textoParametrosCousty(op, lambda));
+        if (!nomesUsados.insert(parametros.back()).second) {
+            throw std::invalid_argument("lambda repetido em --lambdas: " + textoNumero(lambda) +
+                                        " (os nomes usam ate 6 casas decimais)");
+        }
+        if (parametros.back().size() + maiorSufixo > maxNomeArquivo) {
+            throw std::invalid_argument(
+                "lambda grande demais para o nome do arquivo (os pesos estao em [0, 255], e "
+                "qualquer lambda >= 255 da uma unica regiao)");
+        }
+    }
+    return parametros;
 }
 
 std::vector<double> lambdasDaCurva() {
@@ -77,16 +100,13 @@ int executarCousty(const Opcoes& op, const Imagem& img, double msLeitura, double
     const bool cinza = op.modo == "cinza";
     const Vizinhanca viz = op.vizinhanca == 4 ? Vizinhanca::Quatro : Vizinhanca::Oito;
 
-    // Os nomes são conferidos antes de qualquer cálculo: dois λ que textoNumero escreve do mesmo
-    // jeito (repetidos ou com diferença abaixo de 1e-6) gravariam as mesmas figuras.
+    // Os nomes são conferidos antes de qualquer cálculo (ver parametrosDosLambdas).
     std::vector<std::string> parametros;
-    std::set<std::string> nomesUsados;
-    for (double lambda : op.lambdas) {
-        parametros.push_back(textoParametrosCousty(op, lambda));
-        if (!nomesUsados.insert(parametros.back()).second) {
-            std::cerr << "Erro: lambda repetido em --lambdas: " << textoNumero(lambda) << "\n";
-            return 1;
-        }
+    try {
+        parametros = parametrosDosLambdas(op);
+    } catch (const std::invalid_argument& e) {
+        std::cerr << "Erro: " << e.what() << "\n";
+        return 1;
     }
 
     // Pré-processamento: conversão para cinza (main) e, com --mediana, o filtro de mediana,
@@ -160,7 +180,7 @@ int executarCousty(const Opcoes& op, const Imagem& img, double msLeitura, double
         medicoes.push_back(m);
     }
 
-    // Árvore de partições e mapa de saliência (uma vez, representa a hierarquia inteira).
+    // Árvore de partições e mapa de saliência (uma vez, para a hierarquia inteira).
     inicio = Relogio::now();
     const ArvoreParticoes t = arvoreDeParticoes(mst);
     const std::vector<double> sal = mapaSaliencia(g, t);

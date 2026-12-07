@@ -13,9 +13,17 @@
 // sobrescrevam.
 std::string textoParametrosCousty(const Opcoes& op, double lambda);
 
-// Parâmetros do mapa de saliência, que representa a hierarquia inteira e não depende de λ:
+// Parâmetros do mapa de saliência, que vem da hierarquia inteira e não depende de λ:
 // "hierarquia-v<4|8>", seguido de "-mediana" com --mediana.
 std::string textoParametrosHierarquia(const Opcoes& op);
+
+// textoParametrosCousty(op, λ) para cada λ de op.lambdas, na mesma ordem. Lança
+// std::invalid_argument se dois λ tiverem o mesmo nome (repetidos ou com diferença abaixo de
+// 1e-6, que textoNumero não distingue), o que faria um corte sobrescrever as figuras de outro,
+// ou se o nome do arquivo passar de 255 bytes, o limite dos sistemas de arquivos comuns (por
+// exemplo, λ = 1e300, que tem 301 algarismos). executarCousty chama esta função antes de
+// qualquer cálculo.
+std::vector<std::string> parametrosDosLambdas(const Opcoes& op);
 
 // λ da curva regiões × λ (--curva): os inteiros de 0 a 255. Os pesos estão em [0, 255] nos dois
 // modos, e a curva vai das zonas planas (λ = 0) a uma única região (λ = 255). Com pesos inteiros
@@ -36,8 +44,8 @@ void registrarCurva(const std::string& arquivoCsv, const std::string& imagem, co
 // acrescenta a curva regiões × λ da mesma MST, sem figuras. Imprime o número de regiões, o
 // tempo da MST e o de cada corte, que mostra o custo de cada λ adicional. msLeitura é o tempo
 // de leitura do arquivo e msConversao o da conversão para cinza (0 no modo cor), ambos medidos
-// pelo main. Devolve o código de saída do programa (1 se dois λ tiverem o mesmo nome ou se uma
-// gravação de figura ou CSV falhar).
+// pelo main. Devolve o código de saída do programa (1 se parametrosDosLambdas recusar os λ ou
+// se uma gravação de figura ou CSV falhar).
 //
 // Com --metricas, grava uma linha por λ, com as colunas da F&H (registrarMedicao):
 // - parametros: textoParametrosCousty(op, λ); regioes: regiões do corte λ;
