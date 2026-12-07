@@ -1,6 +1,6 @@
 # Imagens e sementes para os experimentos
 
-Conjunto inicial da issue #9. Todas as imagens têm até 800 pixels no lado maior, são PNG sem alfa e mantêm suas dimensões originais. As duas imagens de 96 × 96 também servem para experimentos com arborescência. Os números da seção [Validação das sementes](#validação-das-sementes) servem só para conferir as sementes; não são os resultados do relatório.
+Conjunto de imagens dos experimentos (issue #9). Todas as imagens têm até 800 pixels no lado maior, são PNG sem alfa e mantêm suas dimensões originais. Todos os métodos, inclusive a arborescência, rodam nas seis imagens. Os números da seção [Validação das sementes](#validação-das-sementes) servem só para conferir as sementes; não são os resultados do relatório.
 
 | Arquivo | Tamanho, canais | Uso sugerido | Origem e licença |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ As fotografias foram obtidas dos arquivos da versão indicada, sem redimensionam
 
 ## Imagens sintéticas
 
-Execute `python scripts/gerar_sinteticas.py` na raiz, com Pillow instalado. O gerador usa semente aleatória fixa 2026. Ele sobrescreve somente as duas imagens sintéticas e seus gabaritos.
+Execute `python3 scripts/gerar_sinteticas.py` (no Windows, `python`) na raiz, com Pillow instalado. O gerador usa semente aleatória fixa 2026. Ele sobrescreve somente as duas imagens sintéticas e seus gabaritos.
 
 Os gabaritos em `gabaritos/` são PNG de um canal com valores inteiros **0 e 1**, sem transparência: 0 representa fundo ou metade esquerda, e 1 representa as formas ou metade direita. Na imagem com ruído, as duas formas compartilham a classe 1; o gabarito descreve classes, não identificadores únicos de componentes.
 

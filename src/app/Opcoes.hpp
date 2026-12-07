@@ -39,7 +39,7 @@ struct Opcoes {
 };
 
 // interpreta e valida os argumentos da linha de comando
-std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& erro);
+std::optional<Opcoes> interpretarOpcoes(int argc, const char* const argv[], std::string& erro);
 
 // mostra as instruções de utilização
 void mostrarAjuda();

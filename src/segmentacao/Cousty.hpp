@@ -38,6 +38,8 @@ struct ArvoreParticoes {
     std::vector<double> altitude;  // 0 nas folhas; não decresce do filho para o pai
 };
 
+// Árvore de partições de mst: percorre as arestas em ordem não decrescente de peso e cria
+// um nó interno por união, com altitude = peso da aresta. O(n log n).
 ArvoreParticoes arvoreDeParticoes(const ArvoreGeradora& mst);
 
 // Corte λ: componentes da MST restrita às arestas com w ≤ λ, rotulados de 0 a R − 1

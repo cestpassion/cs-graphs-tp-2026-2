@@ -1,13 +1,11 @@
 #include "app/AppArborescencia.hpp"
 
 #include <chrono>
-#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
-#include <sstream>
-#include <stdexcept>
+#include <optional>
 #include <string>
 
 #include "app/Saidas.hpp"
@@ -24,24 +22,6 @@ using Relogio = std::chrono::steady_clock;
 
 double msDesde(Relogio::time_point inicio) {
     return std::chrono::duration<double, std::milli>(Relogio::now() - inicio).count();
-}
-
-// Maior texto aceito para um número no nome das saídas.
-constexpr std::size_t maxCaracteresNumero = 20;
-
-// textoNumero(valor), desde que o texto represente o valor exatamente e seja curto. Sem
-// isso, alfa 1e-7 viraria "alfa0" e sobrescreveria as saídas da versão simétrica, e lambda
-// 1e300 passaria do tamanho máximo de um nome de arquivo depois de segmentar a imagem toda.
-std::string numeroNoNome(const std::string& parametro, double valor) {
-    const std::string texto = textoNumero(valor);
-    if (texto.size() > maxCaracteresNumero || std::stod(texto) != valor) {
-        std::ostringstream lido;
-        lido << valor;
-        throw std::invalid_argument(parametro + " " + lido.str() +
-                                    " nao cabe no nome das saidas (use no maximo 6 casas "
-                                    "decimais e 20 caracteres)");
-    }
-    return texto;
 }
 
 }  // namespace
@@ -79,7 +59,11 @@ int executarArborescencia(const Opcoes& op, const Imagem& img, double msLeitura,
     try {
         // A mediana é um experimento adicional, aplicado antes de construir o grafo.
         auto inicio = Relogio::now();
-        const Imagem entrada = op.mediana ? filtroMediana3x3(img) : img;
+        std::optional<Imagem> filtrada;
+        if (op.mediana) {
+            filtrada = filtroMediana3x3(img);
+        }
+        const Imagem& entrada = filtrada ? *filtrada : img;
         msMediana = msDesde(inicio);
 
         inicio = Relogio::now();

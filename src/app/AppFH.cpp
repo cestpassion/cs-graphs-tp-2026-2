@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <string>
 
 #include "app/Saidas.hpp"
@@ -24,8 +25,8 @@ double msDesde(Relogio::time_point inicio) {
 }  // namespace
 
 std::string textoParametrosFH(const Opcoes& op, int canais) {
-    std::string texto =
-        "k" + textoNumero(op.k) + "-min" + std::to_string(op.tamMin) + "-s" + textoNumero(op.sigma);
+    std::string texto = "k" + numeroNoNome("k", op.k) + "-min" + std::to_string(op.tamMin) + "-s" +
+                        numeroNoNome("sigma", op.sigma);
     if (canais == 3) {
         texto += "-" + op.estrategiaCor;
     }
@@ -50,7 +51,11 @@ int executarFH(const Opcoes& op, const Imagem& img, double msLeitura, double msC
 
     // A mediana é um experimento adicional, aplicado antes da gaussiana do método.
     auto inicio = Relogio::now();
-    const Imagem entrada = op.mediana ? filtroMediana3x3(img) : img;
+    std::optional<Imagem> filtrada;
+    if (op.mediana) {
+        filtrada = filtroMediana3x3(img);
+    }
+    const Imagem& entrada = filtrada ? *filtrada : img;
     const double msMediana = msDesde(inicio);
 
     TemposFH t;

@@ -26,7 +26,7 @@ else
     EXECUTAR = ./$<
 endif
 
-# Fontes. Cada issue acrescenta só os seus .cpp, na lista certa:
+# Fontes:
 #   FONTES:     módulos ligados ao executável e a todos os testes
 #               (src/imagem, src/grafo, src/segmentacao e src/app/Saidas.cpp);
 #   FONTES_APP: o que só o executável usa (src/app/main.cpp, Opcoes.cpp e App<Metodo>.cpp).
@@ -81,14 +81,14 @@ $(BUILD):
 $(BUILD)/grafoseg$(EXE): $(FONTES_APP) $(FONTES) $(CABECALHOS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS_EXTRA) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
-# Compila os testes (sem as fontes do app)
+# Compila cada teste com FONTES; os que usam o app ligam também uma fonte de FONTES_APP
+# (abaixo)
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS_EXTRA) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
 # Um teste que precise de uma fonte de FONTES_APP a declara aqui como pré-requisito do seu
 # executável, e a receita acima liga todos os .cpp dos pré-requisitos. A linha fica depois de
-# all, que deve continuar sendo a primeira regra (o alvo padrão). Exemplo:
-#   $(BUILD)/teste_opcoes$(EXE): src/app/Opcoes.cpp
+# all, que deve continuar sendo a primeira regra (o alvo padrão).
 $(BUILD)/teste_felzenszwalb$(EXE): src/app/AppFH.cpp
 $(BUILD)/teste_arborescencia$(EXE): src/app/AppArborescencia.cpp
 $(BUILD)/teste_cousty$(EXE): src/app/AppCousty.cpp

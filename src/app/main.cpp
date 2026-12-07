@@ -52,12 +52,6 @@ int main(int argc, char* argv[]) {
 
         // metodo copia
         if (op->metodo == "copia") {
-            // filtros e metricas ainda nao integrados
-            if (op->mediana || !op->metricas.empty()) {
-                std::cerr << "Filtros e metricas ainda nao integrados\n";
-                return 1;
-            }
-
             // obtem nome da imagem sem extensao
             const std::string nome = std::filesystem::path(op->imagem).stem().string();
 
@@ -91,13 +85,8 @@ int main(int argc, char* argv[]) {
         }
 
         // segmentacao pela arborescencia geradora minima do grafo direcionado
-        if (op->metodo == "arborescencia") {
-            return executarArborescencia(*op, *img, msLeitura, msConversao);
-        }
-
-        // metodos ainda nao implementados
-        std::cerr << "Metodo ainda nao implementado: " << op->metodo << "\n";
-        return 1;
+        // (interpretarOpcoes so aceita os cinco metodos, entao resta este)
+        return executarArborescencia(*op, *img, msLeitura, msConversao);
     } catch (const std::exception& e) {
         std::cerr << "Erro: " << e.what() << "\n";
         return 1;

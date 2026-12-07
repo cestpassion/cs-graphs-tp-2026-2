@@ -53,6 +53,16 @@ int lerInteiro(const std::string& texto) {
     throw std::runtime_error("Inteiro positivo invalido: " + texto);
 }
 
+// converte o valor de uma opcao em inteiro positivo, citando a opcao no erro
+int lerInteiroDaOpcao(const std::string& opcao, const std::string& texto) {
+    try {
+        return lerInteiro(texto);
+    } catch (const std::runtime_error&) {
+    }
+    throw std::runtime_error("Valor invalido para " + opcao + ": " + texto +
+                             " (use um inteiro >= 1)");
+}
+
 // converte uma lista de lambdas em vetor
 std::vector<double> lerLambdas(const std::string& texto) {
     std::vector<double> lambdas;
@@ -67,7 +77,7 @@ std::vector<double> lerLambdas(const std::string& texto) {
             throw std::runtime_error("Lista de lambdas invalida: " + texto);
         }
 
-        lambdas.push_back(lerReal(parte));
+        lambdas.push_back(lerRealDaOpcao("--lambdas", parte));
 
         if (fim == std::string::npos) {
             break;
@@ -111,7 +121,7 @@ bool arquivoExiste(const std::string& caminho) {
 }  // namespace
 
 // Interpreta os argumentos recebidos pelo terminal
-std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& erro) {
+std::optional<Opcoes> interpretarOpcoes(int argc, const char* const argv[], std::string& erro) {
     Opcoes op;
     erro.clear();
 
@@ -175,11 +185,11 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
             }
 
             else if (opcao == "--vizinhanca") {
-                op.vizinhanca = lerInteiro(proximoValor());
-
-                if (op.vizinhanca != 4 && op.vizinhanca != 8) {
-                    throw std::runtime_error("Vizinhanca deve ser 4 ou 8");
+                const std::string valor = proximoValor();
+                if (valor != "4" && valor != "8") {
+                    throw std::runtime_error("Vizinhanca deve ser 4 ou 8: " + valor);
                 }
+                op.vizinhanca = valor == "4" ? 4 : 8;
             }
 
             else if (opcao == "--saida") {
@@ -197,17 +207,17 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
             // Felzenszwalb e Huttenlocher
             else if (opcao == "--k") {
                 exigirMetodo(op, "fh", opcao);
-                op.k = lerReal(proximoValor());
+                op.k = lerRealDaOpcao(opcao, proximoValor());
             }
 
             else if (opcao == "--tam-min") {
                 exigirMetodo(op, "fh", opcao);
-                op.tamMin = lerInteiro(proximoValor());
+                op.tamMin = lerInteiroDaOpcao(opcao, proximoValor());
             }
 
             else if (opcao == "--sigma") {
                 exigirMetodo(op, "fh", opcao);
-                op.sigma = lerReal(proximoValor());
+                op.sigma = lerRealDaOpcao(opcao, proximoValor());
             }
 
             else if (opcao == "--estrategia-cor") {
@@ -268,8 +278,17 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
             }
         }
 
-        if (!arquivoExiste(op.imagem)) {
+        // a mediana e as metricas valem para os metodos de segmentacao, nao para o copia
+        if (op.metodo == "copia" && (op.mediana || !op.metricas.empty())) {
+            throw std::runtime_error("--mediana e --metricas nao valem no metodo copia");
+        }
+
+        std::error_code erroImagem;
+        if (!std::filesystem::exists(op.imagem, erroImagem)) {
             throw std::runtime_error("Imagem inexistente: " + op.imagem);
+        }
+        if (!arquivoExiste(op.imagem)) {
+            throw std::runtime_error("Nao e um arquivo: " + op.imagem);
         }
 
         // sementes e grade sao alternativas
