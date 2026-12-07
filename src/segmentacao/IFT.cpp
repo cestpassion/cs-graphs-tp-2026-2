@@ -62,6 +62,19 @@ FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Sem
     }
     const int altura = numVertices / largura;
 
+    // Valida todos os arcos antes de começar: um arco inválido é erro mesmo que a
+    // propagação nunca chegue até ele.
+    for (const auto& vizinhos : adj) {
+        for (const Vizinho& vizinho : vizinhos) {
+            if (vizinho.vertice < 0 || vizinho.vertice >= numVertices) {
+                throw std::invalid_argument("Erro no IFT: arco para vertice fora do grafo.");
+            }
+            if (std::isnan(vizinho.peso) || vizinho.peso < 0.0) {
+                throw std::invalid_argument("Erro no IFT: peso de arco negativo ou NaN.");
+            }
+        }
+    }
+
     const double infinito = std::numeric_limits<double>::infinity();
     FlorestaOtima floresta;
 
@@ -74,9 +87,12 @@ FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Sem
 
     // insere sementes na fila (custo zero)
     for (const Semente& semente : sementes) {
-        if (semente.x < 0 || semente.x >= largura || semente.y < 0 || semente.y >= altura ||
-            semente.rotulo < 0) {
+        if (semente.x < 0 || semente.x >= largura || semente.y < 0 || semente.y >= altura) {
             throw std::invalid_argument("Erro no IFT: semente fora dos limites.");
+        }
+        if (semente.rotulo < 0) {
+            throw std::invalid_argument(
+                "Erro no IFT: rotulo de semente negativo (-1 marca pixel inalcancavel).");
         }
 
         const int pixel = indice(semente.x, semente.y, largura);
@@ -104,9 +120,8 @@ FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Sem
                 const int idVizinho = vizinho.vertice;
                 const double pesoAresta = vizinho.peso;
 
-                // checa aresta valida (finita e nao negativa)
-                if (idVizinho >= 0 && idVizinho < numVertices && std::isfinite(pesoAresta) &&
-                    pesoAresta >= 0.0 && !finalizado[idVizinho]) {
+                // arcos ja validados; com peso +inf o novo custo e +inf e nunca melhora C(t)
+                if (!finalizado[idVizinho]) {
                     const double novoCusto = funcaoCusto == FuncaoCustoIFT::Maximo
                                                  ? std::max(custoAtual, pesoAresta)
                                                  : custoAtual + pesoAresta;
@@ -160,17 +175,31 @@ std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int 
         return std::nullopt;
     }
 
-    int numeroLinha = 2;
+    int numeroLinha = 1;
+    int primeiraEmBranco = 0;  // primeira linha em branco depois do cabecalho (0: nenhuma)
     while (std::getline(arquivo, linha)) {
+        ++numeroLinha;
         if (!linha.empty() && linha.back() == '\r')
             linha.pop_back();
+
+        // linhas em branco (ou so com espacos) so sao aceitas no fim do arquivo
+        if (linha.find_first_not_of(" \t") == std::string::npos) {
+            if (primeiraEmBranco == 0) {
+                primeiraEmBranco = numeroLinha;
+            }
+            continue;
+        }
+        if (primeiraEmBranco != 0) {
+            erro = "Linha " + std::to_string(primeiraEmBranco) +
+                   " em branco no meio do CSV (so e aceita no fim do arquivo).";
+            return std::nullopt;
+        }
 
         const std::size_t primeiraVirgula = linha.find(',');
         const std::size_t segundaVirgula = primeiraVirgula == std::string::npos
                                                ? std::string::npos
                                                : linha.find(',', primeiraVirgula + 1);
-        if (linha.empty() || primeiraVirgula == std::string::npos ||
-            segundaVirgula == std::string::npos ||
+        if (primeiraVirgula == std::string::npos || segundaVirgula == std::string::npos ||
             linha.find(',', segundaVirgula + 1) != std::string::npos) {
             erro = "Linha " + std::to_string(numeroLinha) + " mal formatada.";
             return std::nullopt;
@@ -187,8 +216,15 @@ std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int 
             return std::nullopt;
         }
 
-        if (x < 0 || x >= largura || y < 0 || y >= altura || rotulo < 0) {
-            erro = "Semente fora da imagem na linha " + std::to_string(numeroLinha);
+        if (x < 0 || x >= largura || y < 0 || y >= altura) {
+            erro = "Semente fora da imagem na linha " + std::to_string(numeroLinha) + ": (" +
+                   std::to_string(x) + ", " + std::to_string(y) + ") numa imagem " +
+                   std::to_string(largura) + "x" + std::to_string(altura) + ".";
+            return std::nullopt;
+        }
+        if (rotulo < 0) {
+            erro = "Rotulo negativo na linha " + std::to_string(numeroLinha) +
+                   " (os rotulos devem ser >= 0).";
             return std::nullopt;
         }
 
@@ -204,7 +240,6 @@ std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int 
         } else {
             sementes.push_back(semente);
         }
-        numeroLinha++;
     }
 
     if (arquivo.bad()) {

@@ -4,7 +4,7 @@
 
 Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
-> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher) e `cousty` (Cousty et al.) já estão implementados; `ift` e `arborescencia` estão em andamento. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
+> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher), `cousty` (Cousty et al.) e `ift` (Image Foresting Transform) já estão implementados; `arborescencia` está em andamento. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
 
 ## Sobre
 
@@ -44,7 +44,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. Esse é o custo padrão da IFT e produz uma floresta de caminhos ótimos. Para comparação, a opção `--custo soma` usa `f_sum`, a soma dos pesos das arestas, pelo algoritmo clássico de Dijkstra; `--custo max` seleciona explicitamente o comportamento padrão.
 
-Na IFT, os rótulos do resultado preservam os valores semânticos definidos no CSV de sementes; eles não precisam ser contíguos nem começar em zero. Nas visualizações, uma compactação interna serve apenas para associar cores às regiões e não altera os rótulos produzidos pelo algoritmo.
+A IFT é a única exceção à regra dos `Rotulos` contíguos: cada pixel guarda o rótulo da semente que o conquistou (o valor do CSV, por exemplo 1 = objeto e 2 = fundo) e −1 se nenhuma semente o alcança. As visualizações e a contagem de regiões compactam os rótulos.
 
 **Grafos direcionados.** Com arcos em vez de arestas, a árvore geradora dá lugar à **arborescência geradora**: uma raiz, com exatamente um arco chegando a cada outro vértice. As estratégias gulosas de Kruskal e Prim deixam de ser corretas; o problema de custo mínimo é resolvido pelo algoritmo de **Chu-Liu/Edmonds**, que também implementamos para imagens pequenas.
 
@@ -84,7 +84,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 | Imagens                | Sempre 1 canal (cinza) ou 3 canais (RGB); o canal alfa é descartado na leitura                                                              |
 | Cinza                  | Luminância `0,299 R + 0,587 G + 0,114 B`                                                                                                    |
 | Pesos                  | Na mesma escala [0, 255] nos dois modos: `\|p − q\|` em cinza e `‖p − q‖ / √3` em cor. Assim `k` e `λ` significam o mesmo em cinza e em cor |
-| Resultado de um método | `Rotulos`: inteiros contíguos de `0` a `R − 1` nos métodos não guiados; a IFT preserva os rótulos semânticos das sementes, que não precisam ser contíguos |
+| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1` (exceção: a IFT, que mantém os rótulos das sementes)                            |
 | Entradas               | Recebidas por `const&`; nenhuma função altera o que recebe                                                                                  |
 | Erros                  | Mensagem clara e código de saída diferente de 0                                                                                             |
 | Testes                 | Um arquivo por módulo em `testes/`, executados por `make testes` e pelo CI                                                                  |

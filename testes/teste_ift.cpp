@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <limits>
 #include <set>
 #include <stdexcept>
@@ -211,7 +212,9 @@ void testeSementesDuplicadas() {
     VERIFICA(lancou);
 }
 
-bool csvAceito(const std::string& conteudo, int largura, int altura) {
+// Grava conteudo num CSV temporário e devolve a mensagem de erro de lerSementes ("" se
+// o arquivo foi aceito).
+std::string erroCsv(const std::string& conteudo, int largura, int altura) {
     const std::filesystem::path caminho = "build/tmp_teste_ift/sementes.csv";
     std::filesystem::create_directories(caminho.parent_path());
     {
@@ -220,9 +223,9 @@ bool csvAceito(const std::string& conteudo, int largura, int altura) {
     }
     std::string erro = "erro anterior";
     const auto sementes = lerSementes(caminho.string(), largura, altura, erro);
-    const bool aceito = sementes.has_value() && erro.empty();
     std::filesystem::remove(caminho);
-    return aceito;
+    VERIFICA_IGUAL(sementes.has_value(), erro.empty());
+    return sementes ? std::string() : erro;
 }
 
 void testeLeituraCsv() {
@@ -243,26 +246,78 @@ void testeLeituraCsv() {
         VERIFICA_IGUAL((*sementes)[0].rotulo, 8);
     }
 
-    VERIFICA(csvAceito("x,y,rotulo\n0,1,8\n", 4, 5));
-    VERIFICA(csvAceito("\xEF\xBB\xBFx,y,rotulo\n0,1,8\n", 4, 5));
+    VERIFICA_IGUAL(erroCsv("x,y,rotulo\n0,1,8\n", 4, 5), std::string());
+    VERIFICA_IGUAL(erroCsv("\xEF\xBB\xBFx,y,rotulo\n0,1,8\n", 4, 5), std::string());
+    // Linhas em branco no fim (editores costumam deixá-las) são aceitas, também com \r\n.
+    VERIFICA_IGUAL(erroCsv("x,y,rotulo\n0,1,8\n\n\n", 4, 5), std::string());
+    VERIFICA_IGUAL(erroCsv("x,y,rotulo\r\n0,1,8\r\n\r\n  \r\n", 4, 5), std::string());
 
-    const std::vector<std::string> csvInvalidos = {
-        "x,y,label\n0,0,1\n",         // cabecalho incorreto
-        "x,y,rotulo\n\n",             // linha vazia
-        "x,y,rotulo\n0,,1\n",         // campo vazio
-        "x,y,rotulo\n0,0,1,\n",       // virgula final
-        "x,y,rotulo\n0,0,1,2\n",      // coluna extra
-        "x,y,rotulo\na,0,1\n",        // valor nao inteiro
-        "x,y,rotulo\n4,0,1\n",        // coordenada fora da imagem
-        "x,y,rotulo\n0,0,-1\n",       // rotulo negativo
-        "x,y,rotulo\n0,0,1\n0,0,2\n"  // rotulos conflitantes
+    // Cada CSV inválido com um trecho da mensagem esperada.
+    const std::vector<std::pair<std::string, std::string>> csvInvalidos = {
+        {"x,y,label\n0,0,1\n", "Cabecalho"},
+        {"", "vazio"},
+        {"x,y,rotulo\n", "Nenhuma semente"},
+        {"x,y,rotulo\n\n", "Nenhuma semente"},
+        {"x,y,rotulo\n0,0,1\n\n1,1,2\n", "Linha 3 em branco"},
+        {"x,y,rotulo\n0,,1\n", "Valores invalidos na linha 2"},
+        {"x,y,rotulo\n0,0,1,\n", "Linha 2 mal formatada"},
+        {"x,y,rotulo\n0,0,1,2\n", "Linha 2 mal formatada"},
+        {"x,y,rotulo\n0;0;1\n", "Linha 2 mal formatada"},
+        {"x,y,rotulo\na,0,1\n", "Valores invalidos na linha 2"},
+        {"x,y,rotulo\n0,0,1\n4,0,1\n", "Semente fora da imagem na linha 3"},
+        {"x,y,rotulo\n0,-1,1\n", "Semente fora da imagem na linha 2"},
+        {"x,y,rotulo\n0,0,-1\n", "Rotulo negativo na linha 2"},
+        {"x,y,rotulo\n0,0,1\n0,0,2\n", "conflitantes"},
     };
-    for (const std::string& csv : csvInvalidos) {
-        VERIFICA(!csvAceito(csv, 4, 5));
+    for (const auto& [csv, trecho] : csvInvalidos) {
+        const std::string erroObtido = erroCsv(csv, 4, 5);
+        VERIFICA(!erroObtido.empty());
+        if (erroObtido.find(trecho) == std::string::npos) {
+            std::cerr << "mensagem inesperada para " << csv << ": " << erroObtido << "\n";
+            VERIFICA(erroObtido.find(trecho) != std::string::npos);
+        }
     }
-    VERIFICA(!csvAceito("x,y,rotulo\n", 4, 5));  // nenhuma semente valida
 
     std::filesystem::remove_all("build/tmp_teste_ift");
+}
+
+// Entradas inválidas da ift lançam std::invalid_argument em vez de serem ignoradas.
+void testeEntradasInvalidasDaIFT() {
+    const auto lanca = [](const ListaAdjacencia& adj, int largura,
+                          const std::vector<Semente>& sementes) {
+        try {
+            ift(adj, largura, sementes);
+        } catch (const std::invalid_argument&) {
+            return true;
+        }
+        return false;
+    };
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double infinito = std::numeric_limits<double>::infinity();
+
+    VERIFICA(!lanca(criarCaminho({1.0, 2.0}), 3, {{0, 0, 1}}));
+    VERIFICA(lanca(criarCaminho({1.0, -2.0}), 3, {{0, 0, 1}}));  // peso negativo
+    VERIFICA(lanca(criarCaminho({1.0, nan}), 3, {{0, 0, 1}}));   // peso NaN
+    // O arco inválido é recusado mesmo longe das sementes (aqui, inalcançável).
+    ListaAdjacencia desconexo = criarCaminho({1.0});
+    desconexo.push_back({});
+    desconexo.push_back({{2, -1.0}});
+    desconexo[2].push_back({3, -1.0});
+    VERIFICA(lanca(desconexo, 4, {{0, 0, 1}}));
+    ListaAdjacencia foraDoGrafo = criarCaminho({1.0});
+    foraDoGrafo[1].push_back({2, 1.0});
+    VERIFICA(lanca(foraDoGrafo, 2, {{0, 0, 1}}));
+    VERIFICA(lanca(criarCaminho({1.0}), 2, {{0, 0, -1}}));      // rótulo negativo
+    VERIFICA(lanca(criarCaminho({1.0}), 2, {{2, 0, 1}}));       // semente fora da grade
+    VERIFICA(lanca(criarCaminho({1.0}), 2, {}));                // sem sementes
+    VERIFICA(lanca(criarCaminho({1.0, 1.0}), 2, {{0, 0, 1}}));  // 3 vértices, largura 2
+
+    // Peso +inf equivale a não haver o arco: o pixel 2 fica inalcançável.
+    const FlorestaOtima floresta = ift(criarCaminho({1.0, infinito}), 3, {{0, 0, 5}});
+    VERIFICA(std::isinf(floresta.custo[2]));
+    VERIFICA_IGUAL(floresta.predecessor[2], -1);
+    VERIFICA_IGUAL(floresta.rotulo[2], -1);
+    VERIFICA_IGUAL(floresta.rotulo[1], 5);
 }
 
 void testeSementesEmGrade() {
@@ -400,6 +455,7 @@ int main() {
     testeCustoSomaDijkstra();
     testeSementesDuplicadas();
     testeLeituraCsv();
+    testeEntradasInvalidasDaIFT();
     testeSementesEmGrade();
     testeTextoParametrosIFT();
     testeSaidasDoModoCinza();
