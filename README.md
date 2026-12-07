@@ -156,7 +156,7 @@ A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **so
 
 O que cada arquivo de `resultados/` contém, a galeria das segmentações, as tabelas por método e as principais observações estão em [`resultados/README.md`](resultados/README.md).
 
-`make experimentos` compila o programa e roda `scripts/experimentos.sh`, que apaga e regenera `resultados/` a partir de `dados/` em menos de um minuto, preservando só o `resultados/README.md`. O script grava as figuras de cada execução, `resultados/metricas.csv`, com uma linha por execução, e `resultados/curva_cousty.csv`, com as regiões × λ do Cousty para λ = 0..255. No Windows, ele precisa do `bash` do Git no `PATH`. Os parâmetros ficam fixos no início do script, sempre em cinza e em cor e com vizinhança 8:
+`make experimentos` compila o programa e roda `scripts/experimentos.sh`, que apaga e regenera `resultados/` a partir de `dados/` em menos de um minuto, preservando só o `resultados/README.md`. O script grava as figuras de cada execução, `resultados/metricas.csv`, com uma linha por execução (no `cousty`, uma por λ), e `resultados/curva_cousty.csv`, com as regiões × λ do Cousty para λ = 0..255. No Windows, ele precisa do `bash` do Git no `PATH`. Os parâmetros ficam fixos no início do script, sempre em cinza e em cor e com vizinhança 8:
 
 | Método          | Parâmetros                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------- |

@@ -142,6 +142,6 @@ if [ "$faltando" -ne 0 ]; then
     exit 1
 fi
 
-echo "Resultados em $RES/: $(($(wc -l < "$METRICAS") - 1)) execuções em $METRICAS," \
-    "curva em $CURVA"
+echo "Resultados em $RES/: $(($(wc -l < "$METRICAS") - 1)) linhas em $METRICAS" \
+    "(uma por execução; no cousty, uma por λ), curva em $CURVA"
 echo "Para atualizar $RES/README.md e relatorio/figuras/: python3 scripts/figuras.py"
