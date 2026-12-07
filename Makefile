@@ -21,13 +21,16 @@ endif
 
 # Arquivos fonte compartilhados
 FONTES := src/imagem/Imagem.cpp
-FONTES += src/imagem/Filtros.cpp src/imagem/Visualizacao.cpp src/app/Saidas.cpp
+FONTES += src/imagem/Filtros.cpp
+FONTES += src/imagem/Visualizacao.cpp
+FONTES += src/app/Saidas.cpp
 FONTES += $(wildcard src/app/Opcoes.cpp)
 FONTES += src/grafo/GrafoImagem.cpp
 FONTES += src/grafo/ConjuntosDisjuntos.cpp
 FONTES += src/grafo/FilaPrioridade.cpp
 FONTES += src/grafo/Kruskal.cpp
-FONTES += src/segmentacao/Felzenszwalb.cpp src/app/AppFH.cpp
+FONTES += src/segmentacao/Felzenszwalb.cpp
+FONTES += src/app/AppFH.cpp
 FONTES += src/segmentacao/Cousty.cpp
 FONTES += src/app/AppCousty.cpp
 
