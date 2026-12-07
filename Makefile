@@ -67,10 +67,12 @@ $(BUILD)/grafoseg$(EXE): $(FONTES_APP) $(FONTES) $(CABECALHOS) | $(BUILD)
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
-# Executa todos os testes
-testes: $(ALVOS_TESTES)
+# Executa todos os testes: com -k, uma falha não interrompe os demais,
+# e o make termina com erro se algum falhou
+testes:
+	$(MAKE) --no-print-directory -k $(ALVOS_TESTES)
 
-# Executa um teste especifico
+# Executa um teste específico
 $(ALVOS_TESTES): teste-%: $(BUILD)/teste_%$(EXE)
 	$(EXECUTAR)
 
