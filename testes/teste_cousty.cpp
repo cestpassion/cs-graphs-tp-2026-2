@@ -7,8 +7,12 @@
 #include <queue>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
+#include "app/AppCousty.hpp"
+#include "app/Opcoes.hpp"
+#include "app/Saidas.hpp"
 #include "verifica.hpp"
 
 namespace {
@@ -199,6 +203,27 @@ void testeCurvaRegioes() {
     VERIFICA(curvaRegioes(kruskal(g), {}).empty());
 }
 
+void testeNomeParametros() {
+    // Padrões: vizinhança 8, sem mediana.
+    Opcoes op;
+    VERIFICA_IGUAL(textoParametrosCousty(op, 40), std::string("lambda40-v8"));
+    VERIFICA_IGUAL(textoParametrosCousty(op, 0), std::string("lambda0-v8"));
+    VERIFICA_IGUAL(textoParametrosHierarquia(op), std::string("hierarquia-v8"));
+    // λ sem notação científica; com 6 algarismos significativos, 1234567 e 1234568 colidiam.
+    VERIFICA_IGUAL(textoParametrosCousty(op, 1e6), std::string("lambda1000000-v8"));
+    VERIFICA(textoParametrosCousty(op, 1234567) != textoParametrosCousty(op, 1234568));
+    op.vizinhanca = 4;
+    op.mediana = true;
+    VERIFICA_IGUAL(textoParametrosCousty(op, 2.5), std::string("lambda2.5-v4-mediana"));
+    VERIFICA_IGUAL(textoParametrosHierarquia(op), std::string("hierarquia-v4-mediana"));
+    VERIFICA_IGUAL(caminhoSaida("resultados", "flor", "cousty", false,
+                                textoParametrosCousty(op, 2.5), "contornos"),
+                   std::string("resultados/flor/cousty/cor/lambda2.5-v4-mediana_contornos.png"));
+    VERIFICA_IGUAL(caminhoSaida("resultados", "flor", "cousty", true, textoParametrosHierarquia(op),
+                                "saliencia"),
+                   std::string("resultados/flor/cousty/cinza/hierarquia-v4-mediana_saliencia.png"));
+}
+
 void testePropriedadesAleatorias() {
     const std::vector<double> lambdas = {-1, 0, 1, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10};
     for (unsigned semente = 1; semente <= 20; ++semente) {
@@ -285,6 +310,7 @@ int main() {
     testeImagemUnitaria();
     testeTamanhosInvalidos();
     testeCurvaRegioes();
+    testeNomeParametros();
     testePropriedadesAleatorias();
     return resultadoVerifica();
 }
