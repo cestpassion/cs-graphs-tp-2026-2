@@ -24,17 +24,22 @@ else
     EXECUTAR = ./$<
 endif
 
-# Arquivos fonte compartilhados
+# Fontes. Cada issue acrescenta só os seus .cpp, na lista certa:
+#   FONTES:     módulos ligados ao executável e a todos os testes
+#               (src/imagem, src/grafo, src/segmentacao e src/app/Saidas.cpp);
+#   FONTES_APP: o que só o executável usa (src/app/main.cpp, Opcoes.cpp e App<Metodo>.cpp).
 FONTES := src/imagem/Imagem.cpp
-FONTES += $(wildcard src/app/Opcoes.cpp)
 FONTES += src/grafo/GrafoImagem.cpp
 FONTES += src/grafo/ConjuntosDisjuntos.cpp
 FONTES += src/grafo/FilaPrioridade.cpp
 FONTES += src/grafo/Kruskal.cpp
 FONTES += src/segmentacao/Cousty.cpp
-FONTES += src/app/AppCousty.cpp
 
-# Arquivos de teste
+FONTES_APP := src/app/main.cpp
+FONTES_APP += src/app/Opcoes.cpp
+FONTES_APP += src/app/AppCousty.cpp
+
+# Testes: testes/teste_<modulo>.cpp, executado por make teste-<modulo>
 TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
 TESTES += testes/teste_estruturas.cpp
@@ -55,10 +60,10 @@ $(BUILD):
 	$(CRIAR_BUILD)
 
 # Gera executável principal
-$(BUILD)/grafoseg$(EXE): src/app/main.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
+$(BUILD)/grafoseg$(EXE): $(FONTES_APP) $(FONTES) $(CABECALHOS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
-# Compila os testes
+# Compila os testes (sem as fontes do app)
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
