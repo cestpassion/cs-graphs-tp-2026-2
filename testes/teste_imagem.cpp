@@ -1,5 +1,7 @@
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <string>
 #include <vector>
 
 #include "imagem/Imagem.hpp"
@@ -57,6 +59,42 @@ void testarSalvarECarregar() {
     std::filesystem::remove_all("build/tmp_teste");
 }
 
+void testeSalvarRecusaDadosIncoerentes() {
+    Imagem img;
+    img.largura = 2;
+    img.altura = 2;
+    img.canais = 3;
+    const std::string caminho = "build/tmp_teste/incoerente.png";
+
+    img.dados.assign(2 * 2 * 3 - 1, 0);  // falta um byte
+    VERIFICA(!img.salvar(caminho));
+    img.dados.assign(2 * 2 * 3 + 1, 0);  // sobra um byte
+    VERIFICA(!img.salvar(caminho));
+    VERIFICA(!std::filesystem::exists(caminho));
+    std::filesystem::remove_all("build/tmp_teste");
+}
+
+void testeSalvarFalhaNaGravacao() {
+    Imagem img;
+    img.largura = 2;
+    img.altura = 1;
+    img.canais = 1;
+    img.dados = {0, 255};
+
+    std::filesystem::create_directories("build/tmp_teste");
+    std::ofstream("build/tmp_teste/arquivo") << "texto";
+    // a pasta-pai é um arquivo: create_directories falha
+    VERIFICA(!img.salvar("build/tmp_teste/arquivo/imagem.png"));
+    // o destino é uma pasta: a abertura falha
+    VERIFICA(!img.salvar("build/tmp_teste"));
+    std::filesystem::remove_all("build/tmp_teste");
+
+    // /dev/full (Linux) aceita a abertura e recusa a escrita, como um disco cheio
+    if (std::filesystem::exists("/dev/full")) {
+        VERIFICA(!img.salvar("/dev/full"));
+    }
+}
+
 void testeRgbaViraTresCanais() {
     const std::vector<std::uint8_t> rgba = {10, 20, 30, 255, 40, 50, 60, 128};
     std::filesystem::create_directories("build/tmp_teste");
@@ -78,6 +116,8 @@ int main() {
     testeLuminancia();
     testeValorEDefinir();
     testarSalvarECarregar();
+    testeSalvarRecusaDadosIncoerentes();
+    testeSalvarFalhaNaGravacao();
     testeRgbaViraTresCanais();
     return resultadoVerifica();
 }
