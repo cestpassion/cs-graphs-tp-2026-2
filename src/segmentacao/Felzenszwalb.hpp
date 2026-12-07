@@ -8,9 +8,17 @@
 //
 // Int(C) é o maior peso da MST do componente C, e τ(C) = k / |C|. As arestas são
 // percorridas em ordem não decrescente de peso; a aresta (a, b), com a ∈ C1 e b ∈ C2,
-// une os dois componentes quando w(a, b) ≤ min(Int(C1) + τ(C1), Int(C2) + τ(C2)).
-// Como a ordem é crescente, toda aresta usada numa união é uma aresta de Kruskal: o
-// resultado é uma MST da qual foram retiradas arestas por um critério local e adaptativo.
+// une os dois componentes quando w(a, b) ≤ MInt(C1, C2) = min(Int(C1) + τ(C1),
+// Int(C2) + τ(C2)), um critério local e adaptativo, e não um limiar global.
+//
+// Relação com a MST (Lema 1 do artigo): se uma aresta entre dois componentes é recusada,
+// um deles já é final. Logo, cada união usa a aresta mais leve entre os dois componentes
+// atuais e, antes do pós-processamento, as arestas de união formam uma MST de cada região
+// (do subgrafo induzido por ela). A partição, em geral, NÃO é um corte da MST global:
+// regiões texturizadas A e B (Int grande) ligadas por uma região uniforme e grande C
+// (Int(C) = 0, k/|C| pequeno) podem ter as arestas A–C e C–B (peso 10) recusadas e a
+// aresta A–B (peso 20) aceita, embora a MST global contenha A–C e C–B e não A–B
+// (testeNaoECorteDaMstGlobal, em testes/teste_felzenszwalb.cpp).
 
 // Canais segmenta R, G e B separadamente e faz a interseção, como no artigo (padrão).
 // Rgb faz uma única execução com o peso de cor normalizado do grafo da imagem.

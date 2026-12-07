@@ -13,11 +13,11 @@
 #include "app/Opcoes.hpp"
 #include "app/Saidas.hpp"
 #include "grafo/GrafoImagem.hpp"
+#include "grafo/Kruskal.hpp"
 #include "segmentacao/Felzenszwalb.hpp"
 #include "verifica.hpp"
 
 #if __has_include("segmentacao/Cousty.hpp")
-#include "grafo/Kruskal.hpp"
 #include "segmentacao/Cousty.hpp"
 #define TEM_COUSTY 1
 #endif
@@ -198,6 +198,25 @@ void testePredicado() {
     VERIFICA((felzenszwalb(g2, 12, 2) == Rotulos{0, 0, 0, 0}));
 }
 
+void testeNaoECorteDaMstGlobal() {
+    // Grade 3x2, vizinhança 4, k = 30 e sem tamanho mínimo:
+    //   0 1 2    A = {0} e B = {1}: Int = 0 e τ = k = 30;
+    //   3 4 5    C = {2, 3, 4, 5}: uniforme (peso 0 dentro), Int = 0 e τ = 30/4 = 7,5.
+    // A–C e B–C pesam 10 > 7,5 e são recusadas; A–B pesa 20 ≤ 30 e é aceita.
+    const GrafoImagem g = construirGrafo(3, 2, Vizinhanca::Quatro, [](int a, int b) {
+        const bool aEmC = a >= 2, bEmC = b >= 2;
+        return aEmC && bEmC ? 0.0 : (aEmC || bEmC ? 10.0 : 20.0);
+    });
+    VERIFICA((felzenszwalb(g, 30, 1) == Rotulos{0, 0, 1, 1, 1, 1}));
+    // A MST global liga A e B por dentro de C e não tem a aresta 0–1 usada na união; logo,
+    // a região {0, 1} não sai de nenhum corte da MST global.
+    bool temArestaAB = false;
+    for (const Aresta& e : kruskal(g).arestas) {
+        temArestaAB = temArestaAB || (std::min(e.a, e.b) == 0 && std::max(e.a, e.b) == 1);
+    }
+    VERIFICA(!temArestaAB);
+}
+
 void testeConstante() {
     for (int canais : {1, 3}) {
         for (EstrategiaCor cor : {EstrategiaCor::Canais, EstrategiaCor::Rgb}) {
@@ -337,6 +356,7 @@ void tempo800x600() {
 
 int main() {
     testePredicado();
+    testeNaoECorteDaMstGlobal();
     testeConstante();
     testeDuasMetades();
     testeSoUmCanalMuda();

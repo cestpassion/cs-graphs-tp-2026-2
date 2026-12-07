@@ -40,8 +40,9 @@ std::vector<int> ordemCrescente(const GrafoImagem& g) {
     return ordem;
 }
 
-// Pós-processamento do artigo: nova passada pelas arestas ordenadas, unindo os
-// componentes das extremidades quando algum deles tem menos de tamanhoMinimo pixels.
+// Pós-processamento da implementação pública dos autores (não está no texto do artigo):
+// nova passada pelas arestas ordenadas, unindo os componentes das extremidades quando algum
+// deles tem menos de tamanhoMinimo pixels. Essas uniões ignoram o predicado.
 void unirPequenas(const GrafoImagem& g, const std::vector<int>& ordem, ConjuntosDisjuntos& cd,
                   int tamanhoMinimo) {
     if (tamanhoMinimo <= 1) {
@@ -75,7 +76,8 @@ void segmentarGrafo(const GrafoImagem& g, const std::vector<int>& ordem, double 
         const int b = cd.raiz(e.b);
         if (a != b && e.peso <= limiar[a] && e.peso <= limiar[b]) {
             const int r = cd.unir(a, b);
-            // A ordem é crescente, então e é a aresta mais pesada da MST do novo componente.
+            // Pelo Lema 1, e é a aresta mais leve entre os dois componentes e, como a ordem é
+            // crescente, a mais pesada da MST do novo componente: Int = w(e).
             limiar[r] = e.peso + k / cd.tamanho(r);
         }
     }

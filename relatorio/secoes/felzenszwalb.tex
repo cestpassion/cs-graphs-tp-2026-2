@@ -14,13 +14,19 @@ pequenos, e $k$ funciona como uma escala de observação: valores maiores favore
 maiores, sem impor um tamanho mínimo~\cite{felzenszwalb2004}.
 
 O algoritmo percorre as arestas em ordem não decrescente de peso e une os componentes das
-extremidades sempre que o predicado não indica fronteira. É o laço do algoritmo de Kruskal com
-um teste a mais, e por isso toda aresta usada numa união pertence à árvore geradora mínima: o
-resultado é essa árvore com arestas removidas por um critério \emph{local e adaptativo}, que
-depende de $\mathrm{Int}$ e do tamanho de cada componente, e não por um limiar global. Com
-conjuntos disjuntos, $\mathrm{Int}(C)$ é mantido em tempo constante por união, pois, na ordem
-crescente, a aresta que causa a união é a mais pesada da nova árvore; o custo total é
-$O(m \log m)$, dominado pela ordenação.
+extremidades sempre que o predicado não indica fronteira: é o laço do algoritmo de Kruskal com
+um teste a mais, \emph{local e adaptativo}, pois depende de $\mathrm{Int}$ e do tamanho de cada
+componente, e não de um limiar global. Pelo Lema~1 do artigo, se uma aresta entre dois
+componentes é recusada, um deles já é final; logo, cada união usa a aresta mais leve entre os
+dois componentes atuais e, antes do pós-processamento, as arestas de união formam uma árvore
+geradora mínima de cada região, isto é, do subgrafo induzido por ela~\cite{felzenszwalb2004}.
+A partição, porém, em geral \emph{não} é um corte da árvore geradora mínima da imagem inteira:
+se duas regiões texturizadas $A$ e $B$ ($\mathrm{Int}$ grande) tocam uma região uniforme e
+extensa $C$ ($\mathrm{Int}(C) = 0$ e $k/|C|$ pequeno), as arestas $A$--$C$ e $C$--$B$ de peso
+10 são recusadas, pois $\mathrm{MInt} \le k/|C| < 10$, e uma aresta $A$--$B$ de peso 20 pode ser
+aceita, embora a árvore global contenha as duas primeiras e não a última. Com conjuntos
+disjuntos, $\mathrm{Int}(C)$ é mantido em tempo constante por união, pois a aresta que causa a
+união é a mais pesada da nova árvore; o custo total é $O(m \log m)$, dominado pela ordenação.
 
 Seguindo o artigo, a imagem é suavizada por uma gaussiana com $\sigma = 0{,}8$ antes do cálculo
 dos pesos e, em cor, o algoritmo roda uma vez por canal R, G e B: dois pixels vizinhos ficam na
