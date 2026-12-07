@@ -26,14 +26,17 @@ double lerReal(const std::string& texto) {
     throw std::runtime_error("Numero real invalido: " + texto);
 }
 
-// converte o valor de uma opcao em real finito nao negativo, citando a opcao no erro
+// converte o valor de uma opcao em real decimal finito nao negativo, citando a opcao no
+// erro; recusa o hexadecimal que lerReal aceitaria (0x10 seria lido como 16)
 double lerRealDaOpcao(const std::string& opcao, const std::string& texto) {
     try {
-        return lerReal(texto);
+        if (texto.find_first_of("xX") == std::string::npos) {
+            return lerReal(texto);
+        }
     } catch (const std::runtime_error&) {
-        throw std::runtime_error("Valor invalido para " + opcao + ": " + texto +
-                                 " (use um numero real finito >= 0)");
     }
+    throw std::runtime_error("Valor invalido para " + opcao + ": " + texto +
+                             " (use um numero decimal >= 0, por exemplo 30 ou 0.5)");
 }
 
 // converte um texto em inteiro positivo
