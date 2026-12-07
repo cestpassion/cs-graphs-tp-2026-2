@@ -13,8 +13,10 @@ struct Arco {
     double peso;
 };  // arco direcionado origem → destino
 
+// Numa imagem, numVertices = largura·altura; num grafo que não vem de uma grade de pixels
+// (testes, grafo de regiões), largura = altura = 0.
 struct GrafoDirecionado {
-    int largura = 0, altura = 0, numVertices = 0;  // numa imagem, numVertices = largura·altura
+    int largura = 0, altura = 0, numVertices = 0;
     std::vector<Arco> arcos;
 };
 
@@ -22,5 +24,6 @@ struct GrafoDirecionado {
 // w(p→q) = d(p, q) + alfa·max(0, I(q) − I(p)): d é pesoCinza ou pesoCor (escala [0, 255])
 // e I é a intensidade de Imagem::emCinza(). Subir de escuro para claro custa mais; com
 // alfa = 0 os dois sentidos pesam o mesmo. Lança std::invalid_argument se alfa não for
-// finito e ≥ 0 ou se a imagem não tiver 1 ou 3 canais.
+// finito e ≥ 0 ou, como construirGrafo(img, viz), se a imagem for inválida (dimensões
+// negativas, canais diferentes de 1 e 3 ou dados incoerentes com largura × altura × canais).
 GrafoDirecionado construirGrafoDirecionado(const Imagem& img, Vizinhanca viz, double alfa);
