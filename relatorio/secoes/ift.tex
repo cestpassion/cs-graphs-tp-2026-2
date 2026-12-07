@@ -1,25 +1,34 @@
-% Seção da issue #6. Incluída no relatório principal por \input{secoes/ift}.
-% Orçamento: aproximadamente 0,3 página.
-\section{Transformada Imagem-Floresta}
+% Subseção do método (c) do relatório (issue #6). Incluída em main.tex por \input{secoes/ift}.
+% Orçamento: 0,3 página. Referências em referencias-ift.bib, a fundir em referencias.bib (#10):
+% falcao2004 e cousty2009.
+\subsection{Image Foresting Transform}
 \label{sec:ift}
 
-A Transformada Imagem-Floresta (IFT), formulada por Falcão, Stolfi e Lotufo (2004), segmenta
-o grafo da imagem a partir de sementes, cada uma associada a um rótulo. Para cada pixel,
-busca-se o caminho cuja maior aresta tenha o menor peso possível. Se $\pi$ termina em $s$,
-a extensão desse caminho até o vizinho $t$ é dada por
-\[
-    f(\pi \cdot \langle s,t \rangle) = \max\bigl(f(\pi), w(s,t)\bigr).
-\]
-Esse custo $f_{\max}$ é o padrão da implementação. Como alternativa, $f_{\mathrm{sum}}$ soma os pesos
-das arestas do caminho e corresponde ao custo clássico de Dijkstra.
-As sementes iniciam com custo zero, enquanto os demais pixels começam com custo infinito.
-A partir delas, propagam-se os rótulos pelos caminhos de menor custo minimax. Várias sementes
-podem compartilhar um rótulo semântico, como objeto ou fundo. Os
-predecessores dos pixels alcançados formam uma floresta de caminhos ótimos, enraizada nas
-sementes; o mapa de custos representa, em cada pixel, o valor minimax necessário para
-alcançá-lo.
+A \emph{Image Foresting Transform} (IFT)~\cite{falcao2004} calcula, no grafo da imagem, uma
+floresta de caminhos ótimos enraizada em sementes rotuladas. Com o custo $f_{\max}$, o caminho
+trivial $\langle t \rangle$ custa 0 numa semente e $+\infty$ nos demais pixels, e
+$f_{\max}(\pi \cdot \langle s,t \rangle) = \max\bigl(f_{\max}(\pi), w(s,t)\bigr)$: um caminho
+custa o peso da sua aresta mais pesada. O algoritmo, um Dijkstra com várias fontes, dá a cada
+pixel $t$ o custo mínimo $C(t)$, o predecessor $P(t)$ e o rótulo $L(t)$ da semente que o
+conquistou; os empates saem da fila em ordem de chegada (FIFO), como recomendam os autores. Os
+pixels de mesmo rótulo formam uma região, mesmo vindo de sementes distintas. O mapa de custo
+mostra $C(t)$: escuro onde o pixel se liga a uma semente por pixels parecidos, claro onde todo
+caminho cruza uma borda forte.
 
-Na implementação, o modo cinza ou cor determina a medida de dissimilaridade usada nos pesos
-das arestas, enquanto a vizinhança 4 ou 8 determina quais pixels podem ser conectados. Essas
-escolhas definem os caminhos considerados pela IFT e permitem configurar a segmentação sem
-pressupor resultados experimentais.
+As sementes foram posicionadas à mão, com vários pontos de objeto (rótulo 1) e de fundo
+(rótulo 2) longe das bordas difusas; os mesmos arquivos de \texttt{dados/sementes/} valem em
+cinza e em cor, e a diferença entre os modos vem só dos pesos. Como comparação sem
+conhecimento do conteúdo, a grade $3 \times 3$ põe uma semente com rótulo próprio no centro
+de cada célula.
+% TODO(#9): quantidade de sementes por imagem e figura com as sementes desenhadas.
+
+Com $f_{\max}$, ligando uma raiz virtual às sementes por arestas de peso 0, $C(t)$ é o maior
+peso no caminho de $t$ até a raiz numa árvore geradora mínima, e os rótulos das duas florestas
+só diferem em empates de custo; nos testes, em 800 grafos pequenos aleatórios, o custo
+coincidiu em todos os pixels e os rótulos diferiram em 195 de 8710, todos empates. Essa é a
+ponte com os \emph{watershed cuts}, ótimos no sentido das florestas geradoras
+mínimas~\cite{cousty2009}; o próprio artigo da IFT obtém a \emph{watershed} a partir de
+marcadores como caso particular de $f_{\max}$. Como extra, $f_{\mathrm{sum}}$ (a soma dos
+pesos, o Dijkstra clássico) penaliza caminhos longos mesmo em regiões homogêneas.
+% TODO(#9): regiões, tempos e a comparação entre f_max e f_sum a partir de
+% resultados/metricas.csv.
