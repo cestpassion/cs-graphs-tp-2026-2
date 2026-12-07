@@ -63,9 +63,18 @@ custa mais que descer.
 % (uma contração por pixel), Tarjan ≈ 0,01 s.
 % TODO (#9): figura pequena comparando a versão simétrica (α = 0) com a assimétrica (α > 0)
 % na mesma imagem, com o número de regiões de cada uma (resultados/metricas.csv). Escolha
-% feita na #7: camera, modo cinza, vizinhança 8, λ = 60, α = 0 × α = 1 (saídas
-% lambda60-alfa0-v8 e lambda60-alfa1-v8, tipo regioes ou contornos). Na simétrica, os
-% gradientes suaves encadeiam quase a imagem toda numa região, como no corte λ de Cousty; na
-% assimétrica, subir do escuro para o claro custa mais, e casaco, tripé, céu e gramado se
-% separam. Alternativa colorida: chelsea, cor, λ = 30. Em isoluminante, α não muda nada,
-% porque a luminância I é constante. Não citar números antes de rodar os experimentos.
+% feita na #7: camera, modo cinza, vizinhança 8, α = 0 com λ = 30 × α = 1 com λ = 60
+% (saídas lambda30-alfa0-v8 e lambda60-alfa1-v8, tipo regioes). Em cinza, d = |ΔI|, e com
+% α = 1 o arco pesa 2|ΔI| ao subir e |ΔI| ao descer; a simetrização por max pesa 2|ΔI| nos
+% dois sentidos e, com λ = 60, dá a mesma partição que α = 0 com λ = 30. Assim, a simétrica
+% tem, em todo arco, peso maior ou igual ao da assimétrica, e a diferença vem da direção dos
+% arcos, e não da escala dos pesos (α = 0 com λ = 60 é a simetrização por min, que pode
+% entrar como terceiro painel). Na simétrica, os gradientes suaves encadeiam quase a imagem
+% toda numa região, com lascas finas nas bordas; na assimétrica, o céu (com a torre e a
+% cúpula) e a grama à direita do tripé formam regiões grandes, e as pernas do tripé se
+% separam. As regiões crescem a favor da descida de intensidade: o céu avança sobre o ombro
+% e o alto do cabelo, e parte da manga se junta à grama à esquerda do tripé. A simétrica tem
+% mais regiões, quase todas de poucos pixels: na legenda, além do número de regiões, dizer
+% que fração da imagem fica na maior. Em cor, d não é |ΔI| e a equivalência deixa de ser
+% exata. Em isoluminante, α não muda nada, porque a luminância I é constante. Não citar
+% números antes de rodar os experimentos.
