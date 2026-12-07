@@ -26,11 +26,14 @@ FONTES += src/grafo/GrafoImagem.cpp
 FONTES += src/grafo/ConjuntosDisjuntos.cpp
 FONTES += src/grafo/FilaPrioridade.cpp
 FONTES += src/grafo/Kruskal.cpp
+FONTES += src/segmentacao/Cousty.cpp
+FONTES += src/app/AppCousty.cpp
 
 # Arquivos de teste
 TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
 TESTES += testes/teste_estruturas.cpp
+TESTES += testes/teste_cousty.cpp
 
 # Arquivos de cabeçalho
 CABECALHOS := $(wildcard src/*/*.hpp testes/*.hpp stb/*.h)
