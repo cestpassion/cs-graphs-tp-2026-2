@@ -9,13 +9,30 @@
 
 // Segmentação hierárquica de Cousty, Najman, Kenmochi e Guimarães (JMIV, 2018).
 //
-// A λ-quasi-flat zone (λ-QFZ) de um pixel é o conjunto dos pixels ligados a ele por
-// ALGUM caminho cujas arestas pesam no máximo λ. Variando λ, as partições são
-// encaixadas e formam uma hierarquia, que é a mesma do grafo e de qualquer MST dele:
-// por isso basta trabalhar com as n − 1 arestas da MST.
+// Para um limiar λ, as λ-quasi-flat zones (λ-QFZ) são os componentes conexos do grafo que
+// mantém só as arestas leves: dois pixels estão na mesma zona se EXISTE um caminho entre eles
+// cujas arestas pesam todas no máximo λ (convenção do código, ver abaixo), mesmo que outros
+// caminhos passem por arestas pesadas. Aumentar λ só acrescenta arestas; logo, as partições
+// são encaixadas e formam uma hierarquia. Pelo Teorema 4 do artigo, uma MST tem a mesma
+// hierarquia de quasi-flat zones que o grafo, e nenhum subgrafo próprio dela a preserva: por
+// isso basta trabalhar com as n − 1 arestas da MST.
+//
+// Convenção de λ em relação ao artigo. O artigo usa desigualdade estrita: o conjunto de nível
+// λ é w_λ = {u ∈ E | w(u) < λ} (Eq. 1), com λ inteiro, a partição de nível λ é a dos
+// componentes conexos de (V, w_λ) (Eq. 2) e a hierarquia é a sequência dessas partições
+// (Eq. 3). Aqui o corte λ usa w ≤ λ. Com pesos inteiros (modo cinza), w ≤ λ ⇔ w < λ + 1, e o
+// corte λ do código é a partição de nível λ + 1 do artigo: λ = 0 aqui dá as zonas planas
+// (componentes das arestas de peso 0), que no artigo são o nível 1; o nível 0 do artigo só tem
+// singletons, pois todo peso é ≥ 0, e corresponde aqui a qualquer λ < 0. A saliência do artigo
+// (Eq. 6) é min{λ | x e y na mesma região do nível λ} − 1; esse mínimo é m + 1, em que m é o
+// maior peso do caminho de x a y na MST, e a saliência daqui é o menor λ com x e y no mesmo
+// corte w ≤ λ, que é m: os valores coincidem, porque o −1 compensa o "<". Com pesos reais
+// (modo cor), o artigo troca os pesos pelos seus postos por uma bijeção crescente (Seção 3):
+// a hierarquia é a mesma, e a saliência daqui é o peso original no lugar do posto.
 
-// Árvore de partições binária: cada união do Kruskal cria um nó com altitude = peso da
-// aresta. Folhas 0..n−1 são os pixels; nós internos n..2n−2. Raiz: pai = −1.
+// Árvore de partições binária (a binary partition tree by altitude ordering citada no artigo):
+// cada união do Kruskal cria um nó com altitude = peso da aresta. Folhas 0..n−1 são os pixels;
+// nós internos n..2n−2. Raiz: pai = −1.
 struct ArvoreParticoes {
     std::vector<int> pai;
     std::vector<double> altitude;  // 0 nas folhas; não decresce do filho para o pai
@@ -30,9 +47,12 @@ Rotulos zonasQuasePlanas(const ArvoreGeradora& mst, double lambda);
 // Número de regiões do corte λ sem montar os rótulos: n − #{arestas da MST com w ≤ λ}.
 int numRegioes(const ArvoreGeradora& mst, double lambda);
 
-// Mapa de saliência: um valor por aresta de g, na mesma ordem de g.arestas. A saliência
-// de {x, y} é o menor λ em que x e y ficam na mesma λ-QFZ, ou seja, a altitude do
-// ancestral comum mais baixo de x e y na árvore de partições (+inf se não houver).
+// Mapa de saliência Ψ(w) = Φ(QFZ(G, w)) (Eq. 9 do artigo): um valor por aresta de g, na mesma
+// ordem de g.arestas. A saliência de {x, y} é o menor λ em que x e y ficam na mesma λ-QFZ, ou
+// seja, a altitude do ancestral comum mais baixo de x e y na árvore de partições, que é o maior
+// peso do caminho de x a y na MST (+inf se x e y estiverem em componentes diferentes de um
+// grafo desconexo). Vale para TODAS as arestas de g: nas da MST é o próprio peso, e nas demais
+// pode ser menor (Ψ(w) ≤ w, Propriedade 3 do artigo).
 std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t);
 
 // Visualização (1 canal): cada pixel recebe a maior saliência das suas arestas,

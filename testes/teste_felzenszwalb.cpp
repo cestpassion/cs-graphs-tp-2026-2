@@ -123,7 +123,8 @@ bool regioesConexas(const GrafoImagem& g, const Rotulos& r) {
     return true;
 }
 
-// λ-quasi-flat zones por BFS, rotuladas na ordem dos pixels (definição de Cousty et al.).
+// Componentes das arestas com w ≤ λ por BFS, rotulados na ordem dos pixels: o corte λ de
+// zonasQuasePlanas (com pesos inteiros, o nível λ + 1 de Cousty et al., que usam w < λ).
 Rotulos zonasPorBusca(const GrafoImagem& g, double lambda) {
     const ListaAdjacencia adj = listaAdjacencia(g);
     Rotulos r(g.numVertices(), -1);
@@ -334,7 +335,8 @@ void testeGrafoNaoMuda() {
 
 void testeCorrelacaoComCousty() {
     // Com k = 0 e tamanho mínimo 1, Int(C) + k/|C| = 0 sempre: só arestas de peso 0 são
-    // usadas, e o resultado é a partição em 0-quasi-flat zones.
+    // usadas, e o resultado são as zonas planas, o corte λ = 0 de zonasQuasePlanas (w ≤ 0).
+    // No artigo de Cousty et al. (w < λ) elas são o nível 1; o nível 0 só tem singletons.
     Imagem img = imagemAleatoria(40, 30, 1, 11);
     for (std::size_t i = 0; i < img.dados.size(); ++i) {
         img.dados[i] = static_cast<std::uint8_t>(img.dados[i] / 64 * 64);  // cria platôs
