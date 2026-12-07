@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <random>
@@ -21,6 +22,8 @@
 #include "grafo/GrafoDirecionado.hpp"
 #include "grafo/GrafoImagem.hpp"
 #include "grafo/Kruskal.hpp"
+#include "imagem/Filtros.hpp"
+#include "imagem/Visualizacao.hpp"
 #include "segmentacao/Cousty.hpp"
 #include "verifica.hpp"
 
@@ -676,6 +679,120 @@ void testeAppRecusaParametrosInvalidos() {
     VERIFICA(!std::filesystem::exists(pasta));
 }
 
+// Imagem em cinza que distingue as opções do app: à esquerda, um xadrez 0/255 (em v4 cada
+// casa fica isolada; em v8 as diagonais juntam as casas da mesma cor); à direita, um fundo
+// plano com um pixel claro isolado, que a mediana apaga.
+Imagem imagemDasOpcoes() {
+    Imagem img;
+    img.largura = 12;
+    img.altura = 8;
+    img.canais = 1;
+    img.dados.assign(static_cast<std::size_t>(img.largura) * img.altura, 100);
+    for (int y = 0; y < img.altura; ++y) {
+        for (int x = 0; x < 6; ++x) {
+            img.definir(x, y, 0, (x + y) % 2 == 0 ? 0 : 255);
+        }
+    }
+    img.definir(9, 4, 0, 255);
+    return img;
+}
+
+// Rótulos da arborescência com os padrões do app (alfa 1, lambda 30), calculados sem ele.
+Rotulos rotulosDiretos(const Imagem& img, Vizinhanca viz, bool mediana) {
+    const Imagem entrada = mediana ? filtroMediana3x3(img) : img;
+    return segmentarArborescencia(construirGrafoDirecionado(entrada, viz, 1.0), 30.0);
+}
+
+// Executa o app com a saída padrão capturada em impresso; devolve o código de saída.
+int executarCapturando(const Opcoes& op, const Imagem& img, std::string& impresso) {
+    std::ostringstream fluxo;
+    std::streambuf* anterior = std::cout.rdbuf(fluxo.rdbuf());
+    const int codigo = executarArborescencia(op, img, 0, 0);
+    std::cout.rdbuf(anterior);
+    impresso = fluxo.str();
+    return codigo;
+}
+
+// O app usa a vizinhança, a mediana e o modo pedidos: grava as três saídas em RGB na pasta
+// arborescencia/<cinza|cor>, pintadas sobre a imagem sem filtro, e acrescenta ao CSV uma
+// linha com método, modo, parâmetros e o número de regiões da segmentação.
+void testeAppGravaSaidas() {
+    namespace fs = std::filesystem;
+    const fs::path pasta = fs::temp_directory_path() / "grafoseg-teste-arborescencia-saidas";
+    fs::remove_all(pasta);
+    const Imagem cinza = imagemDasOpcoes();
+    // A imagem só serve se distinguir v4 de v8 e a mediana da sua ausência.
+    const Rotulos esperados = rotulosDiretos(cinza, Vizinhanca::Quatro, true);
+    const int regioesCinza = contarRegioes(esperados);
+    VERIFICA(regioesCinza != contarRegioes(rotulosDiretos(cinza, Vizinhanca::Oito, true)));
+    VERIFICA(regioesCinza != contarRegioes(rotulosDiretos(cinza, Vizinhanca::Quatro, false)));
+
+    Opcoes op;
+    op.metodo = "arborescencia";
+    op.imagem = "dados/opcoes.png";
+    op.saida = (pasta / "saidas").string();
+    op.metricas = (pasta / "metricas.csv").string();
+    op.modo = "cinza";
+    op.vizinhanca = 4;
+    op.mediana = true;
+    std::string impresso;
+    VERIFICA_IGUAL(executarCapturando(op, cinza, impresso), 0);
+    VERIFICA(impresso.find("Regioes: " + std::to_string(regioesCinza) + " ") != std::string::npos);
+    const std::string parametrosCinza = "lambda30-alfa1-v4-mediana";
+    // As visualizações partem dos rótulos da imagem filtrada, mas pintam a imagem lida.
+    const struct {
+        const char* tipo;
+        Imagem esperada;
+    } saidas[] = {
+        {"regioes", coresAleatorias(esperados, cinza.largura, cinza.altura)},
+        {"media", corMedia(esperados, cinza)},
+        {"contornos", contornos(esperados, cinza)},
+    };
+    for (const auto& s : saidas) {
+        const auto lida = Imagem::carregar(
+            caminhoSaida(op.saida, "opcoes", "arborescencia", true, parametrosCinza, s.tipo));
+        VERIFICA(lida && lida->canais == 3 && lida->largura == 12 && lida->altura == 8 &&
+                 lida->dados == s.esperada.dados);
+    }
+
+    // Modo cor, vizinhança 8 e sem mediana, no mesmo CSV.
+    Imagem cor;
+    cor.largura = cinza.largura;
+    cor.altura = cinza.altura;
+    cor.canais = 3;
+    for (const std::uint8_t v : cinza.dados) {
+        cor.dados.insert(cor.dados.end(), {v, v, v});
+    }
+    const int regioesCor = contarRegioes(rotulosDiretos(cor, Vizinhanca::Oito, false));
+    op.modo = "cor";
+    op.vizinhanca = 8;
+    op.mediana = false;
+    VERIFICA_IGUAL(executarCapturando(op, cor, impresso), 0);
+    VERIFICA(fs::exists(
+        caminhoSaida(op.saida, "opcoes", "arborescencia", false, "lambda30-alfa1-v8", "regioes")));
+
+    {
+        std::ifstream csv(op.metricas);
+        std::string cabecalho, linhaCinza, linhaCor, sobra;
+        std::getline(csv, cabecalho);
+        std::getline(csv, linhaCinza);
+        std::getline(csv, linhaCor);
+        VERIFICA_IGUAL(cabecalho, std::string("imagem,largura,altura,metodo,modo,parametros,"
+                                              "vizinhanca,regioes,ms_leitura,ms_preproc,"
+                                              "ms_grafo,ms_segmentacao,ms_saida"));
+        VERIFICA(linhaCinza.rfind("\"opcoes\",12,8,\"arborescencia\",\"cinza\",\"" +
+                                      parametrosCinza + "\",4," + std::to_string(regioesCinza) +
+                                      ",",
+                                  0) == 0);
+        VERIFICA(
+            linhaCor.rfind("\"opcoes\",12,8,\"arborescencia\",\"cor\",\"lambda30-alfa1-v8\",8," +
+                               std::to_string(regioesCor) + ",",
+                           0) == 0);
+        VERIFICA(!std::getline(csv, sobra));
+    }
+    fs::remove_all(pasta);
+}
+
 // Desempenho
 
 Imagem imagemPlana(int largura, int altura) {
@@ -762,6 +879,7 @@ int main() {
     testeEntradasInvalidas();
     testeNomeParametros();
     testeAppRecusaParametrosInvalidos();
+    testeAppGravaSaidas();
     testeDesempenho();
     return resultadoVerifica();
 }
