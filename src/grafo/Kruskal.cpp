@@ -13,6 +13,8 @@ ArvoreGeradora kruskal(const GrafoImagem& g) {
     arvore.altura = g.altura;
 
     const int numVertices = g.numVertices();
+    // Uma árvore geradora tem n - 1 arestas; uma floresta, menos.
+    arvore.arestas.reserve(static_cast<std::size_t>(std::max(numVertices - 1, 0)));
 
     // Ordena um vetor de ÍNDICES das arestas (o grafo de entrada não é tocado).
     // stable_sort mantém a ordem original nos empates, então o resultado é determinístico.
@@ -30,9 +32,13 @@ ArvoreGeradora kruskal(const GrafoImagem& g) {
          posicao < ordemDasArestas.size() && componentes.numConjuntos() > 1; ++posicao) {
         const Aresta& aresta = g.arestas[ordemDasArestas[posicao]];
 
-        const bool formariaCiclo = componentes.raiz(aresta.a) == componentes.raiz(aresta.b);
-        if (!formariaCiclo) {
-            componentes.unir(aresta.a, aresta.b);
+        // Só aceita a aresta se as extremidades estão em componentes diferentes; se estão
+        // na mesma, ela fecharia um ciclo.
+        const int raizA = componentes.raiz(aresta.a);
+        const int raizB = componentes.raiz(aresta.b);
+        if (raizA != raizB) {
+            // unir recebe as raízes já encontradas, então não percorre os caminhos de novo.
+            componentes.unir(raizA, raizB);
             arvore.arestas.push_back(aresta);  // guarda na ordem de aceitação
             arvore.pesoTotal += aresta.peso;
         }
