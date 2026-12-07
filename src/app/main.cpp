@@ -118,6 +118,9 @@ int main(int argc, char* argv[]) {
             if (op->mediana) {
                 parametros += "_mediana";
             }
+            const FuncaoCustoIFT funcaoCusto =
+                op->custoIFT == "soma" ? FuncaoCustoIFT::Soma : FuncaoCustoIFT::Maximo;
+            parametros += (funcaoCusto == FuncaoCustoIFT::Maximo) ? "_fmax" : "_fsum";
 
             std::vector<Semente> sementes;
             if (!op->sementes.empty()) {
@@ -139,7 +142,7 @@ int main(int argc, char* argv[]) {
             const double msGrafo = milissegundosDesde(inicioGrafo);
 
             const auto inicioSegmentacao = Relogio::now();
-            const FlorestaOtima floresta = ift(adj, img->largura, sementes);
+            const FlorestaOtima floresta = ift(adj, img->largura, sementes, funcaoCusto);
             const double msSegmentacao = milissegundosDesde(inicioSegmentacao);
 
             const auto salvarResultado = [&](const std::string& tipo, const Imagem& resultado) {

@@ -36,6 +36,7 @@ TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
 TESTES += testes/teste_estruturas.cpp
 TESTES += testes/teste_ift.cpp
+TESTES += testes/teste_opcoes.cpp
 
 # Arquivos de cabeçalho
 CABECALHOS := $(wildcard src/*/*.hpp testes/*.hpp stb/*.h)

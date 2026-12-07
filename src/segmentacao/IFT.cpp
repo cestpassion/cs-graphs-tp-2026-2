@@ -38,8 +38,16 @@ bool ler_inteiro_estrito(std::string str, int& valor) {
 }
 
 FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Semente>& sementes) {
+    return ift(adj, largura, sementes, FuncaoCustoIFT::Maximo);
+}
+
+FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Semente>& sementes,
+                  FuncaoCustoIFT funcaoCusto) {
     if (largura <= 0 || adj.empty() || sementes.empty()) {
         throw std::invalid_argument("Erro no IFT: parametros invalidos ou sem sementes.");
+    }
+    if (funcaoCusto != FuncaoCustoIFT::Maximo && funcaoCusto != FuncaoCustoIFT::Soma) {
+        throw std::invalid_argument("Erro no IFT: funcao de custo invalida.");
     }
 
     int num_vertices = adj.size();
@@ -96,8 +104,10 @@ FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Sem
                 // checa aresta valida (finita e nao negativa)
                 if (id_vizinho >= 0 && id_vizinho < num_vertices && std::isfinite(peso_aresta) &&
                     peso_aresta >= 0.0 && !finalizado[id_vizinho]) {
-                    // funcao f_max: maior valor entre o pai e a aresta
-                    double novo_custo = std::max(custo_atual, peso_aresta);
+                    const double novo_custo =
+                        funcaoCusto == FuncaoCustoIFT::Maximo
+                            ? std::max(custo_atual, peso_aresta)
+                            : custo_atual + peso_aresta;
 
                     if (novo_custo < floresta.custo[id_vizinho]) {
                         floresta.custo[id_vizinho] = novo_custo;

@@ -42,7 +42,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 **Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ. Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida no **mapa de saliência**, que atribui a cada aresta o nível em que suas extremidades passam a pertencer à mesma região.
 
-**Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
+**Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. Esse é o custo padrão da IFT e produz uma floresta de caminhos ótimos. Para comparação, a opção `--custo soma` usa `f_sum`, a soma dos pesos das arestas, pelo algoritmo clássico de Dijkstra; `--custo max` seleciona explicitamente o comportamento padrão.
 
 Na IFT, os rótulos do resultado preservam os valores semânticos definidos no CSV de sementes; eles não precisam ser contíguos nem começar em zero. Nas visualizações, uma compactação interna serve apenas para associar cores às regiões e não altera os rótulos produzidos pelo algoritmo.
 
@@ -112,7 +112,7 @@ make experimentos       # regenera resultados/ a partir de dados/
 | --------------- | ----------------------------------------------------------------------------------- |
 | `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`) |
 | `cousty`        | `--lambdas 10,20,40,80`                                                             |
-| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`                           |
+| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`; `--custo max\|soma` (`max`) |
 | `arborescencia` | `--lambda 30`, `--alfa 1.0`                                                         |
 | `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                    |
 
@@ -130,6 +130,8 @@ Opções comuns:
 ## Resultados
 
 Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40_contornos.png`.
+
+As saídas da IFT incluem `_fmax` ou `_fsum` nos parâmetros do nome, permitindo guardar separadamente as duas funções de custo com a mesma imagem e as mesmas sementes.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |

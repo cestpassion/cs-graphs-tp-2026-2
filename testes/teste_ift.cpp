@@ -144,6 +144,54 @@ void testeCustosContraReferenciaMinimax() {
     VERIFICA(std::isinf(floresta.custo[6]));
 }
 
+void testeCustoSomaDijkstra() {
+    ListaAdjacencia adj(4);
+    const auto adicionarAresta = [&adj](int a, int b, double peso) {
+        adj[a].push_back({b, peso});
+        adj[b].push_back({a, peso});
+    };
+    adicionarAresta(0, 1, 3.0);
+    adicionarAresta(1, 3, 3.0);
+    adicionarAresta(0, 2, 4.0);
+    adicionarAresta(2, 3, 1.0);
+
+    const std::vector<Semente> sementes = {{0, 0, 42}};
+    const FlorestaOtima soma = ift(adj, 4, sementes, FuncaoCustoIFT::Soma);
+    const FlorestaOtima maximoPadrao = ift(adj, 4, sementes);
+    const FlorestaOtima maximoExplicito = ift(adj, 4, sementes, FuncaoCustoIFT::Maximo);
+
+    const std::vector<double> custosSomaEsperados = {0.0, 3.0, 4.0, 5.0};
+    const std::vector<double> custosMaximosEsperados = {0.0, 3.0, 3.0, 3.0};
+    for (std::size_t pixel = 0; pixel < adj.size(); ++pixel) {
+        VERIFICA_PERTO(soma.custo[pixel], custosSomaEsperados[pixel], EPS);
+        VERIFICA_PERTO(maximoPadrao.custo[pixel], custosMaximosEsperados[pixel], EPS);
+        VERIFICA_PERTO(maximoPadrao.custo[pixel], maximoExplicito.custo[pixel], EPS);
+        VERIFICA_IGUAL(soma.rotulo[pixel], 42);
+    }
+
+    VERIFICA_IGUAL(soma.custo[0], 0.0);
+    VERIFICA_IGUAL(soma.predecessor[0], -1);
+    VERIFICA_IGUAL(soma.predecessor[3], 2);
+    VERIFICA_IGUAL(maximoPadrao.predecessor[3], 1);
+
+    for (std::size_t pixel = 0; pixel < adj.size(); ++pixel) {
+        int atual = static_cast<int>(pixel);
+        std::size_t passos = 0;
+        while (soma.predecessor[atual] != -1 && passos < adj.size()) {
+            const int pai = soma.predecessor[atual];
+            VERIFICA(pai >= 0 && pai < static_cast<int>(adj.size()));
+            if (pai < 0 || pai >= static_cast<int>(adj.size())) {
+                break;
+            }
+            atual = pai;
+            ++passos;
+        }
+        VERIFICA(passos < adj.size());
+        VERIFICA_IGUAL(atual, 0);
+        VERIFICA_IGUAL(soma.rotulo[pixel], sementes[0].rotulo);
+    }
+}
+
 void testeSementesDuplicadas() {
     const ListaAdjacencia adj = criarCaminho({1.0, 2.0});
     const FlorestaOtima floresta = ift(adj, 3, {{0, 0, 6}, {0, 0, 6}});
@@ -255,6 +303,7 @@ int main() {
     testeSegmentacaoDeDuasRegioes();
     testePredecessoresEPropriedadeDosCustos();
     testeCustosContraReferenciaMinimax();
+    testeCustoSomaDijkstra();
     testeSementesDuplicadas();
     testeLeituraCsv();
     testeSementesEmGrade();

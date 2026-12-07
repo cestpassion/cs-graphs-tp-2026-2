@@ -30,6 +30,7 @@ struct Opcoes {
     std::string sementes;
     int gradeX = 3;
     int gradeY = 3;
+    std::string custoIFT = "max";
 
     // Arborescencia
     double lambda = 30.0;

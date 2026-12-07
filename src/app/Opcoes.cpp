@@ -218,6 +218,14 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
                 informouGrade = true;
             }
 
+            else if (opcao == "--custo") {
+                exigirMetodo(op, "ift", opcao);
+                op.custoIFT = proximoValor();
+                if (op.custoIFT != "max" && op.custoIFT != "soma") {
+                    throw std::runtime_error("Custo da IFT deve ser max ou soma");
+                }
+            }
+
             // Arborescencia
             else if (opcao == "--lambda") {
                 exigirMetodo(op, "arborescencia", opcao);
@@ -286,6 +294,7 @@ void mostrarAjuda() {
                  "Opcoes de ift:\n"
                  "  --sementes <csv>       Arquivo de sementes\n"
                  "  --grade LxC            (padrao: 3x3)\n"
+                 "  --custo max|soma       (padrao: max)\n"
                  "\n"
                  "Opcoes de arborescencia:\n"
                  "  --lambda <real>        (padrao: 30)\n"
