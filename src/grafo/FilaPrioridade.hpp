@@ -11,6 +11,8 @@
 
 class FilaPrioridade {
 public:
+    // Insere o vértice com o custo dado. Para baixar o custo de um vértice que já está
+    // na fila, basta inseri-lo de novo: a entrada antiga fica desatualizada.
     void inserir(double custo, int vertice);
 
     // true se não há nenhuma entrada na fila (inclusive desatualizadas).
@@ -18,7 +20,7 @@ public:
 
     // Descarta as entradas desatualizadas (custo maior que custoAtual[vertice])
     // e devolve {custo, vertice} da melhor entrada válida.
-    // Se só sobrarem entradas desatualizadas, devolve {infinito, -1}.
+    // Se a fila estiver vazia ou só tiver entradas desatualizadas, devolve {infinito, -1}.
     std::pair<double, int> extrair(const std::vector<double>& custoAtual);
 
 private:
