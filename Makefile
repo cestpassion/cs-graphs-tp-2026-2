@@ -1,7 +1,8 @@
 # Compilador e flags
 CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -O2
-CPPFLAGS:= -Isrc -isystem stb
+CPPFLAGS := -Isrc -isystem stb
+LDFLAGS :=
 
 # Pasta de compilação
 BUILD := build
@@ -11,6 +12,8 @@ ifeq ($(OS),Windows_NT)
     # Receitas sempre no cmd, mesmo com sh no PATH (Git Bash, MSYS2)
     SHELL := cmd.exe
     EXE := .exe
+    # Executáveis sem dependência das DLLs do MinGW
+    LDFLAGS += -static
     CRIAR_BUILD = if not exist $(BUILD) mkdir $(BUILD)
     REMOVER_BUILD = if exist $(BUILD) rmdir /S /Q $(BUILD)
     EXECUTAR = $(subst /,\,$<)
@@ -53,11 +56,11 @@ $(BUILD):
 
 # Gera executável principal
 $(BUILD)/grafoseg$(EXE): src/app/main.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
 # Compila os testes
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
 # Executa todos os testes
 testes: $(ALVOS_TESTES)
