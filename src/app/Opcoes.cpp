@@ -281,7 +281,7 @@ void mostrarAjuda() {
                  "  fh             Felzenszwalb e Huttenlocher\n"
                  "  cousty         Segmentacao hierarquica\n"
                  "  ift            Image Foresting Transform\n"
-                 "  arborescencia  Grafo direcionado\n"
+                 "  arborescencia  Arborescencia geradora minima (grafo direcionado)\n"
                  "\n"
                  "Opcoes comuns:\n"
                  "  --modo cinza|cor       (padrao: cor)\n"
@@ -305,6 +305,7 @@ void mostrarAjuda() {
                  "  --grade LxC            (padrao: 3x3)\n"
                  "\n"
                  "Opcoes de arborescencia:\n"
-                 "  --lambda <real>        (padrao: 30)\n"
-                 "  --alfa <real>          (padrao: 1.0)\n";
+                 "  --lambda <real>        Custo do arco da raiz virtual (padrao: 30)\n"
+                 "  --alfa <real>          Peso da subida de intensidade, 0 = simetrico\n"
+                 "                         (padrao: 1.0)\n";
 }
