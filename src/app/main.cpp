@@ -1,3 +1,4 @@
+#include "app/AppArborescencia.hpp"
 #include "app/AppCousty.hpp"
 #include "app/AppFH.hpp"
 #include "app/Opcoes.hpp"
@@ -85,6 +86,11 @@ int main(int argc, char* argv[]) {
                 return 1;
             }
             return executarCousty(*op, *img);
+        }
+
+        // segmentacao pela arborescencia geradora minima do grafo direcionado
+        if (op->metodo == "arborescencia") {
+            return executarArborescencia(*op, *img, msLeitura, msConversao);
         }
 
         // metodos ainda nao implementados
