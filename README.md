@@ -44,6 +44,8 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
 
+Na IFT, os rótulos do resultado preservam os valores semânticos definidos no CSV de sementes; eles não precisam ser contíguos nem começar em zero. Nas visualizações, uma compactação interna serve apenas para associar cores às regiões e não altera os rótulos produzidos pelo algoritmo.
+
 **Grafos direcionados.** Com arcos em vez de arestas, a árvore geradora dá lugar à **arborescência geradora**: uma raiz, com exatamente um arco chegando a cada outro vértice. As estratégias gulosas de Kruskal e Prim deixam de ser corretas; o problema de custo mínimo é resolvido pelo algoritmo de **Chu-Liu/Edmonds**, que também implementamos para imagens pequenas.
 
 ## Organização do repositório
@@ -82,7 +84,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 | Imagens                | Sempre 1 canal (cinza) ou 3 canais (RGB); o canal alfa é descartado na leitura                                                              |
 | Cinza                  | Luminância `0,299 R + 0,587 G + 0,114 B`                                                                                                    |
 | Pesos                  | Na mesma escala [0, 255] nos dois modos: `\|p − q\|` em cinza e `‖p − q‖ / √3` em cor. Assim `k` e `λ` significam o mesmo em cinza e em cor |
-| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1`                                                                                 |
+| Resultado de um método | `Rotulos`: inteiros contíguos de `0` a `R − 1` nos métodos não guiados; a IFT preserva os rótulos semânticos das sementes, que não precisam ser contíguos |
 | Entradas               | Recebidas por `const&`; nenhuma função altera o que recebe                                                                                  |
 | Erros                  | Mensagem clara e código de saída diferente de 0                                                                                             |
 | Testes                 | Um arquivo por módulo em `testes/`, executados por `make testes` e pelo CI                                                                  |

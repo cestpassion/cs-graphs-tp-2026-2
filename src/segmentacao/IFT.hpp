@@ -6,11 +6,7 @@
 
 #include "grafo/GrafoImagem.hpp"
 #include "segmentacao/Rotulos.hpp"
-
-// guarda as coordenadas (x, y) e o rotulo da semente
-struct Semente {
-    int x, y, rotulo;
-};
+#include "segmentacao/Semente.hpp"
 
 // o resultado do IFT: guarda o custo, o pai e o rotulo de cada pixel
 struct FlorestaOtima {

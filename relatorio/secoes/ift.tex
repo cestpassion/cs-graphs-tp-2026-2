@@ -1,0 +1,23 @@
+% Seção da issue #6. Incluída no relatório principal por \input{secoes/ift}.
+% Orçamento: aproximadamente 0,3 página.
+\section{Transformada Imagem-Floresta}
+\label{sec:ift}
+
+A Transformada Imagem-Floresta (IFT), formulada por Falcão, Stolfi e Lotufo (2004), segmenta
+o grafo da imagem a partir de sementes, cada uma associada a um rótulo. Para cada pixel,
+busca-se o caminho cuja maior aresta tenha o menor peso possível. Se $\pi$ termina em $s$,
+a extensão desse caminho até o vizinho $t$ é dada por
+\[
+    f(\pi \cdot \langle s,t \rangle) = \max\bigl(f(\pi), w(s,t)\bigr).
+\]
+As sementes iniciam com custo zero, enquanto os demais pixels começam com custo infinito.
+A partir delas, propagam-se os rótulos pelos caminhos de menor custo minimax. Várias sementes
+podem compartilhar um rótulo semântico, como objeto ou fundo. Os
+predecessores dos pixels alcançados formam uma floresta de caminhos ótimos, enraizada nas
+sementes; o mapa de custos representa, em cada pixel, o valor minimax necessário para
+alcançá-lo.
+
+Na implementação, o modo cinza ou cor determina a medida de dissimilaridade usada nos pesos
+das arestas, enquanto a vizinhança 4 ou 8 determina quais pixels podem ser conectados. Essas
+escolhas definem os caminhos considerados pela IFT e permitem configurar a segmentação sem
+pressupor resultados experimentais.

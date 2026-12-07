@@ -5,7 +5,7 @@
 #include <cmath>
 #include <fstream>
 #include <limits>
-#include <sstream>
+#include <map>
 #include <stdexcept>
 
 #include "grafo/FilaPrioridade.hpp"
@@ -69,10 +69,12 @@ FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Sem
 
         int id_pixel = indice(sementes[i].x, sementes[i].y, largura);
 
-        if (floresta.custo[id_pixel] > 0.0) {
+        if (floresta.custo[id_pixel] == infinito) {
             floresta.custo[id_pixel] = 0.0;
             floresta.rotulo[id_pixel] = sementes[i].rotulo;
             fila.inserir(0.0, id_pixel);
+        } else if (floresta.rotulo[id_pixel] != sementes[i].rotulo) {
+            throw std::invalid_argument("Erro no IFT: coordenada de semente possui rotulos conflitantes.");
         }
     }
 
@@ -115,6 +117,7 @@ FlorestaOtima ift(const ListaAdjacencia& adj, int largura, const std::vector<Sem
 
 std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int largura, int altura,
                                                 std::string& erro) {
+    erro.clear();
     if (largura <= 0 || altura <= 0) {
         erro = "Dimensoes da imagem invalidas.";
         return std::nullopt;
@@ -127,12 +130,16 @@ std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int 
     }
 
     std::vector<Semente> sementes;
+    std::map<std::pair<int, int>, int> rotulosPorCoordenada;
     std::string linha;
 
     // valida cabecalho
     if (std::getline(arquivo, linha)) {
         if (!linha.empty() && linha.back() == '\r')
             linha.pop_back();
+        if (linha.compare(0, 3, "\xEF\xBB\xBF") == 0) {
+            linha.erase(0, 3);
+        }
         if (linha != "x,y,rotulo") {
             erro = "Cabecalho do CSV invalido.";
             return std::nullopt;
@@ -147,40 +154,48 @@ std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int 
         if (!linha.empty() && linha.back() == '\r')
             linha.pop_back();
 
-        if (!linha.empty()) {
-            std::stringstream ss(linha);
-            std::string valor_str;
-            std::vector<std::string> colunas;
+        const std::size_t primeiraVirgula = linha.find(',');
+        const std::size_t segundaVirgula =
+            primeiraVirgula == std::string::npos ? std::string::npos : linha.find(',', primeiraVirgula + 1);
+        if (linha.empty() || primeiraVirgula == std::string::npos || segundaVirgula == std::string::npos ||
+            linha.find(',', segundaVirgula + 1) != std::string::npos) {
+            erro = "Linha " + std::to_string(numero_linha) + " mal formatada.";
+            return std::nullopt;
+        }
 
-            while (std::getline(ss, valor_str, ',')) {
-                colunas.push_back(valor_str);
-            }
+        const std::string campoX = linha.substr(0, primeiraVirgula);
+        const std::string campoY = linha.substr(primeiraVirgula + 1, segundaVirgula - primeiraVirgula - 1);
+        const std::string campoRotulo = linha.substr(segundaVirgula + 1);
+        int x, y, rotulo;
+        if (!ler_inteiro_estrito(campoX, x) || !ler_inteiro_estrito(campoY, y) ||
+            !ler_inteiro_estrito(campoRotulo, rotulo)) {
+            erro = "Valores invalidos na linha " + std::to_string(numero_linha);
+            return std::nullopt;
+        }
 
-            // garante que nao tem virgula sobrando
-            if (colunas.size() != 3) {
-                erro = "Linha " + std::to_string(numero_linha) + " mal formatada.";
+        if (x < 0 || x >= largura || y < 0 || y >= altura || rotulo < 0) {
+            erro = "Semente fora da imagem na linha " + std::to_string(numero_linha);
+            return std::nullopt;
+        }
+
+        Semente s{x, y, rotulo};
+        const auto coordenada = std::make_pair(s.x, s.y);
+        const auto [existente, inserido] = rotulosPorCoordenada.emplace(coordenada, s.rotulo);
+        if (!inserido) {
+            if (existente->second != s.rotulo) {
+                erro = "Rotulos conflitantes para a mesma coordenada na linha " +
+                       std::to_string(numero_linha);
                 return std::nullopt;
             }
-
-            int x, y, rotulo;
-            if (!ler_inteiro_estrito(colunas[0], x) || !ler_inteiro_estrito(colunas[1], y) ||
-                !ler_inteiro_estrito(colunas[2], rotulo)) {
-                erro = "Valores invalidos na linha " + std::to_string(numero_linha);
-                return std::nullopt;
-            }
-
-            if (x < 0 || x >= largura || y < 0 || y >= altura || rotulo < 0) {
-                erro = "Semente fora da imagem na linha " + std::to_string(numero_linha);
-                return std::nullopt;
-            }
-
-            Semente s;
-            s.x = x;
-            s.y = y;
-            s.rotulo = rotulo;
+        } else {
             sementes.push_back(s);
         }
         numero_linha++;
+    }
+
+    if (arquivo.bad()) {
+        erro = "Erro durante a leitura do CSV: " + caminho;
+        return std::nullopt;
     }
 
     if (sementes.empty()) {
@@ -188,6 +203,7 @@ std::optional<std::vector<Semente>> lerSementes(const std::string& caminho, int 
         return std::nullopt;
     }
 
+    erro.clear();
     return sementes;
 }
 
@@ -198,8 +214,13 @@ std::vector<Semente> sementesEmGrade(int largura, int altura, int linhas, int co
     if (linhas > altura || colunas > largura) {
         throw std::invalid_argument("Erro na grade: dimensoes excedem a imagem.");
     }
+    const long long totalSementes = static_cast<long long>(linhas) * colunas;
+    if (totalSementes > std::numeric_limits<int>::max()) {
+        throw std::invalid_argument("Erro na grade: quantidade de rotulos excede o limite suportado.");
+    }
 
     std::vector<Semente> sementes;
+    sementes.reserve(static_cast<std::size_t>(totalSementes));
     int proximo_rotulo = 0;
 
     for (int i = 0; i < linhas; i++) {
@@ -212,6 +233,10 @@ std::vector<Semente> sementesEmGrade(int largura, int altura, int linhas, int co
             long long inicio_x = (static_cast<long long>(j) * largura) / colunas;
             long long fim_x = (static_cast<long long>(j + 1) * largura) / colunas;
             int centro_x = static_cast<int>((inicio_x + fim_x) / 2);
+
+            if (centro_x < 0 || centro_x >= largura || centro_y < 0 || centro_y >= altura) {
+                throw std::logic_error("Erro na grade: coordenada de semente fora da imagem.");
+            }
 
             Semente s;
             s.x = centro_x;

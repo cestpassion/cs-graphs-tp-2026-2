@@ -1,0 +1,262 @@
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <limits>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "grafo/GrafoImagem.hpp"
+#include "segmentacao/IFT.hpp"
+#include "verifica.hpp"
+
+namespace {
+
+constexpr double EPS = 1e-9;
+
+ListaAdjacencia criarCaminho(const std::vector<double>& pesos) {
+    ListaAdjacencia adj(pesos.size() + 1);
+    for (std::size_t i = 0; i < pesos.size(); ++i) {
+        adj[i].push_back({static_cast<int>(i + 1), pesos[i]});
+        adj[i + 1].push_back({static_cast<int>(i), pesos[i]});
+    }
+    return adj;
+}
+
+// Enumerar caminhos simples e minimizar o maior peso de aresta e uma referencia
+// independente da fila e da recorrencia de relaxamento usadas pela IFT.
+std::vector<double> custosMinimaxReferencia(const ListaAdjacencia& adj,
+                                            int largura,
+                                            const std::vector<Semente>& sementes) {
+    std::vector<double> melhores(adj.size(), std::numeric_limits<double>::infinity());
+    std::vector<bool> noCaminho(adj.size(), false);
+
+    const auto visitar = [&](const auto& self, int vertice, double custo) -> void {
+        melhores[vertice] = std::min(melhores[vertice], custo);
+        noCaminho[vertice] = true;
+        for (const Vizinho& vizinho : adj[vertice]) {
+            if (!noCaminho[vizinho.vertice]) {
+                self(self, vizinho.vertice, std::max(custo, vizinho.peso));
+            }
+        }
+        noCaminho[vertice] = false;
+    };
+
+    for (const Semente& semente : sementes) {
+        const int raiz = indice(semente.x, semente.y, largura);
+        visitar(visitar, raiz, 0.0);
+    }
+    return melhores;
+}
+
+void testeInicializacaoDasSementes() {
+    const ListaAdjacencia adj = criarCaminho({4.0, 2.0, 7.0, 1.0});
+    const std::vector<Semente> sementes = {{0, 0, 8}, {4, 0, 3}};
+    const FlorestaOtima floresta = ift(adj, 5, sementes);
+
+    for (const Semente& semente : sementes) {
+        const int pixel = indice(semente.x, semente.y, 5);
+        VERIFICA_PERTO(floresta.custo[pixel], 0.0, EPS);
+        VERIFICA_IGUAL(floresta.predecessor[pixel], -1);
+        VERIFICA_IGUAL(floresta.rotulo[pixel], semente.rotulo);
+    }
+}
+
+void testeSegmentacaoDeDuasRegioes() {
+    const std::vector<int> intensidades = {0, 0, 0, 255, 255, 255};
+    GrafoImagem grafo = construirGrafo(6, 1, Vizinhanca::Quatro,
+                                      [&intensidades](int a, int b) {
+                                          return std::abs(intensidades[a] - intensidades[b]);
+                                      });
+    const FlorestaOtima floresta = ift(listaAdjacencia(grafo), 6, {{0, 0, 7}, {5, 0, 2}});
+
+    for (int x = 0; x < 3; ++x) {
+        VERIFICA_IGUAL(floresta.rotulo[x], 7);
+    }
+    for (int x = 3; x < 6; ++x) {
+        VERIFICA_IGUAL(floresta.rotulo[x], 2);
+    }
+}
+
+void testePredecessoresEPropriedadeDosCustos() {
+    const ListaAdjacencia adj = criarCaminho({2.0, 5.0, 1.0, 4.0, 3.0, 6.0});
+    const std::vector<Semente> sementes = {{0, 0, 11}, {6, 0, 4}};
+    const FlorestaOtima floresta = ift(adj, 7, sementes);
+
+    for (std::size_t pixel = 0; pixel < adj.size(); ++pixel) {
+        int atual = static_cast<int>(pixel);
+        std::size_t passos = 0;
+        while (floresta.predecessor[atual] != -1 && passos < adj.size()) {
+            const int pai = floresta.predecessor[atual];
+            VERIFICA(pai >= 0 && pai < static_cast<int>(adj.size()));
+            if (pai < 0 || pai >= static_cast<int>(adj.size())) {
+                break;
+            }
+            VERIFICA(floresta.custo[pai] <= floresta.custo[atual]);
+            atual = pai;
+            ++passos;
+        }
+
+        VERIFICA(passos < adj.size());
+        VERIFICA_IGUAL(floresta.predecessor[atual], -1);
+        const auto raiz = std::find_if(sementes.begin(), sementes.end(), [atual](const Semente& semente) {
+            return indice(semente.x, semente.y, 7) == atual;
+        });
+        VERIFICA(raiz != sementes.end());
+        if (raiz != sementes.end()) {
+            VERIFICA_IGUAL(floresta.rotulo[pixel], raiz->rotulo);
+        }
+    }
+}
+
+void testeCustosContraReferenciaMinimax() {
+    ListaAdjacencia adj(7);
+    const auto adicionarAresta = [&adj](int a, int b, double peso) {
+        adj[a].push_back({b, peso});
+        adj[b].push_back({a, peso});
+    };
+    adicionarAresta(0, 1, 4.0);
+    adicionarAresta(0, 2, 2.0);
+    adicionarAresta(1, 2, 1.0);
+    adicionarAresta(1, 3, 5.0);
+    adicionarAresta(2, 3, 3.0);
+    adicionarAresta(2, 4, 7.0);
+    adicionarAresta(3, 4, 2.0);
+    adicionarAresta(3, 5, 6.0);
+    adicionarAresta(4, 5, 1.0);
+
+    const std::vector<Semente> sementes = {{0, 0, 5}, {5, 0, 9}};
+    const FlorestaOtima floresta = ift(adj, 7, sementes);
+    const std::vector<double> referencia = custosMinimaxReferencia(adj, 7, sementes);
+
+    for (std::size_t pixel = 0; pixel < adj.size(); ++pixel) {
+        if (std::isinf(floresta.custo[pixel]) || std::isinf(referencia[pixel])) {
+            VERIFICA(std::isinf(floresta.custo[pixel]) && std::isinf(referencia[pixel]));
+        } else {
+            VERIFICA_PERTO(floresta.custo[pixel], referencia[pixel], EPS);
+        }
+    }
+    VERIFICA(std::isinf(floresta.custo[6]));
+}
+
+void testeSementesDuplicadas() {
+    const ListaAdjacencia adj = criarCaminho({1.0, 2.0});
+    const FlorestaOtima floresta = ift(adj, 3, {{0, 0, 6}, {0, 0, 6}});
+    VERIFICA_IGUAL(floresta.custo[0], 0.0);
+    VERIFICA_IGUAL(floresta.predecessor[0], -1);
+    VERIFICA_IGUAL(floresta.rotulo[0], 6);
+
+    bool lancou = false;
+    try {
+        ift(adj, 3, {{0, 0, 6}, {0, 0, 7}});
+    } catch (const std::invalid_argument&) {
+        lancou = true;
+    }
+    VERIFICA(lancou);
+}
+
+bool csvAceito(const std::string& conteudo, int largura, int altura) {
+    const std::filesystem::path caminho = "build/tmp_teste_ift/sementes.csv";
+    std::filesystem::create_directories(caminho.parent_path());
+    {
+        std::ofstream arquivo(caminho, std::ios::binary);
+        arquivo << conteudo;
+    }
+    std::string erro = "erro anterior";
+    const auto sementes = lerSementes(caminho.string(), largura, altura, erro);
+    const bool aceito = sementes.has_value() && erro.empty();
+    std::filesystem::remove(caminho);
+    return aceito;
+}
+
+void testeLeituraCsv() {
+    const std::filesystem::path caminho = "build/tmp_teste_ift/sementes.csv";
+    std::filesystem::create_directories(caminho.parent_path());
+    {
+        std::ofstream arquivo(caminho, std::ios::binary);
+        arquivo << "x,y,rotulo\n0,1,8\n2,3,4\n0,1,8\n";
+    }
+    std::string erro = "erro anterior";
+    const auto sementes = lerSementes(caminho.string(), 4, 5, erro);
+    VERIFICA(sementes.has_value());
+    VERIFICA(erro.empty());
+    if (sementes) {
+        VERIFICA_IGUAL(sementes->size(), std::size_t{2});
+        VERIFICA_IGUAL((*sementes)[0].x, 0);
+        VERIFICA_IGUAL((*sementes)[0].y, 1);
+        VERIFICA_IGUAL((*sementes)[0].rotulo, 8);
+    }
+
+    VERIFICA(csvAceito("x,y,rotulo\n0,1,8\n", 4, 5));
+    VERIFICA(csvAceito("\xEF\xBB\xBFx,y,rotulo\n0,1,8\n", 4, 5));
+
+    const std::vector<std::string> csvInvalidos = {
+        "x,y,label\n0,0,1\n",       // cabecalho incorreto
+        "x,y,rotulo\n\n",           // linha vazia
+        "x,y,rotulo\n0,,1\n",       // campo vazio
+        "x,y,rotulo\n0,0,1,\n",      // virgula final
+        "x,y,rotulo\n0,0,1,2\n",     // coluna extra
+        "x,y,rotulo\na,0,1\n",       // valor nao inteiro
+        "x,y,rotulo\n4,0,1\n",       // coordenada fora da imagem
+        "x,y,rotulo\n0,0,-1\n",      // rotulo negativo
+        "x,y,rotulo\n0,0,1\n0,0,2\n"  // rotulos conflitantes
+    };
+    for (const std::string& csv : csvInvalidos) {
+        VERIFICA(!csvAceito(csv, 4, 5));
+    }
+    VERIFICA(!csvAceito("x,y,rotulo\n", 4, 5));  // nenhuma semente valida
+
+    std::filesystem::remove_all("build/tmp_teste_ift");
+}
+
+void testeSementesEmGrade() {
+    const std::vector<Semente> sementes = sementesEmGrade(5, 4, 2, 2);
+    const std::vector<Semente> esperadas = {{1, 1, 0}, {3, 1, 1}, {1, 3, 2}, {3, 3, 3}};
+    VERIFICA_IGUAL(sementes.size(), esperadas.size());
+
+    std::set<std::pair<int, int>> coordenadas;
+    std::set<int> rotulos;
+    for (std::size_t i = 0; i < sementes.size(); ++i) {
+        const Semente& semente = sementes[i];
+        VERIFICA_IGUAL(semente.x, esperadas[i].x);
+        VERIFICA_IGUAL(semente.y, esperadas[i].y);
+        VERIFICA_IGUAL(semente.rotulo, esperadas[i].rotulo);
+        VERIFICA(semente.x >= 0 && semente.x < 5);
+        VERIFICA(semente.y >= 0 && semente.y < 4);
+        coordenadas.insert({semente.x, semente.y});
+        rotulos.insert(semente.rotulo);
+    }
+    VERIFICA_IGUAL(coordenadas.size(), sementes.size());
+    VERIFICA_IGUAL(rotulos.size(), sementes.size());
+
+    const std::vector<std::array<int, 4>> casosInvalidos = {
+        {{0, 5, 1, 1}}, {{5, 5, 0, 1}}, {{5, 5, 1, 0}}, {{5, 5, 6, 1}}, {{5, 5, 1, 6}}
+    };
+    for (const auto& caso : casosInvalidos) {
+        bool lancou = false;
+        try {
+            sementesEmGrade(caso[0], caso[1], caso[2], caso[3]);
+        } catch (const std::invalid_argument&) {
+            lancou = true;
+        }
+        VERIFICA(lancou);
+    }
+}
+
+}  // namespace
+
+int main() {
+    testeInicializacaoDasSementes();
+    testeSegmentacaoDeDuasRegioes();
+    testePredecessoresEPropriedadeDosCustos();
+    testeCustosContraReferenciaMinimax();
+    testeSementesDuplicadas();
+    testeLeituraCsv();
+    testeSementesEmGrade();
+    return resultadoVerifica();
+}
