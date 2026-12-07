@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 #include <queue>
 #include <random>
@@ -224,6 +227,38 @@ void testeNomeParametros() {
                    std::string("resultados/flor/cousty/cinza/hierarquia-v4-mediana_saliencia.png"));
 }
 
+void testeCurvaCsv() {
+    const std::vector<double> lambdas = lambdasDaCurva();
+    VERIFICA_IGUAL(lambdas.size(), std::size_t(256));
+    VERIFICA_IGUAL(lambdas.front(), 0.0);
+    VERIFICA_IGUAL(lambdas.back(), 255.0);
+
+    const auto caminho = std::filesystem::path("build") / "teste_curva.csv";
+    std::filesystem::remove(caminho);
+    Opcoes op;
+    op.modo = "cinza";
+    registrarCurva(caminho.string(), "a,b", op, {0, 2.5}, {7, 3});
+    op.vizinhanca = 4;
+    op.mediana = true;
+    registrarCurva(caminho.string(), "flor", op, {255}, {1});  // acrescenta, sem novo cabeçalho
+
+    std::ifstream arquivo(caminho);
+    std::vector<std::string> linhas;
+    for (std::string linha; std::getline(arquivo, linha);) {
+        linhas.push_back(linha);
+    }
+    arquivo.close();
+    VERIFICA(linhas ==
+             (std::vector<std::string>{"imagem,modo,vizinhanca,mediana,lambda,regioes",
+                                       "\"a,b\",\"cinza\",8,0,0,7", "\"a,b\",\"cinza\",8,0,2.5,3",
+                                       "\"flor\",\"cinza\",4,1,255,1"}));
+    std::filesystem::remove(caminho);
+
+    // Tamanhos diferentes: erro antes de criar o arquivo.
+    VERIFICA(lancaInvalido([&] { registrarCurva(caminho.string(), "x", op, {0, 1}, {1}); }));
+    VERIFICA(!std::filesystem::exists(caminho));
+}
+
 void testePropriedadesAleatorias() {
     const std::vector<double> lambdas = {-1, 0, 1, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10};
     for (unsigned semente = 1; semente <= 20; ++semente) {
@@ -311,6 +346,7 @@ int main() {
     testeTamanhosInvalidos();
     testeCurvaRegioes();
     testeNomeParametros();
+    testeCurvaCsv();
     testePropriedadesAleatorias();
     return resultadoVerifica();
 }

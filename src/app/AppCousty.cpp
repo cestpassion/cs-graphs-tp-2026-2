@@ -6,7 +6,9 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -47,6 +49,27 @@ std::string textoParametrosCousty(const Opcoes& op, double lambda) {
 
 std::string textoParametrosHierarquia(const Opcoes& op) {
     return "hierarquia" + textoVizinhancaMediana(op);
+}
+
+std::vector<double> lambdasDaCurva() {
+    std::vector<double> lambdas(256);
+    std::iota(lambdas.begin(), lambdas.end(), 0.0);
+    return lambdas;
+}
+
+void registrarCurva(const std::string& arquivoCsv, const std::string& imagem, const Opcoes& op,
+                    const std::vector<double>& lambdas, const std::vector<int>& regioes) {
+    if (lambdas.size() != regioes.size()) {
+        throw std::invalid_argument("curva com " + std::to_string(lambdas.size()) + " lambdas e " +
+                                    std::to_string(regioes.size()) + " contagens de regioes");
+    }
+    std::string linhas;
+    for (std::size_t i = 0; i < lambdas.size(); ++i) {
+        linhas += campoCsv(imagem) + ',' + campoCsv(op.modo) + ',' + std::to_string(op.vizinhanca) +
+                  ',' + (op.mediana ? '1' : '0') + ',' + textoNumero(lambdas[i]) + ',' +
+                  std::to_string(regioes[i]) + '\n';
+    }
+    acrescentarCsv(arquivoCsv, "imagem,modo,vizinhanca,mediana,lambda,regioes", linhas);
 }
 
 int executarCousty(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao) {
@@ -151,6 +174,18 @@ int executarCousty(const Opcoes& op, const Imagem& img, double msLeitura, double
     }
     std::cout << "Saidas em: "
               << std::filesystem::path(caminhoSaliencia).parent_path().generic_string() << "\n";
+
+    // Curva regiões × λ da mesma MST: n − #{arestas da MST com w ≤ λ}, sem montar rótulos.
+    if (!op.curva.empty()) {
+        try {
+            const std::vector<double> lambdas = lambdasDaCurva();
+            registrarCurva(op.curva, nome, op, lambdas, curvaRegioes(mst, lambdas));
+        } catch (const std::exception& e) {
+            std::cerr << "Erro ao registrar a curva: " << e.what() << "\n";
+            return 1;
+        }
+        std::cout << "Curva regioes x lambda (lambda = 0..255) em: " << op.curva << "\n";
+    }
 
     if (!op.metricas.empty()) {
         try {

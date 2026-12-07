@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include "app/Opcoes.hpp"
 #include "imagem/Imagem.hpp"
@@ -16,9 +17,23 @@ std::string textoParametrosCousty(const Opcoes& op, double lambda);
 // "hierarquia-v<4|8>", seguido de "-mediana" com --mediana.
 std::string textoParametrosHierarquia(const Opcoes& op);
 
+// λ da curva regiões × λ (--curva): os inteiros de 0 a 255. Os pesos estão em [0, 255] nos dois
+// modos, e a curva vai das zonas planas (λ = 0) a uma única região (λ = 255). Com pesos inteiros
+// (modo cinza), esses λ percorrem todos os cortes distintos, exceto o dos singletons (λ < 0);
+// com pesos reais (modo cor), são uma amostra deles.
+std::vector<double> lambdasDaCurva();
+
+// Acrescenta ao CSV da curva uma linha por λ, com as colunas imagem,modo,vizinhanca,mediana,
+// lambda,regioes (mediana 0 ou 1; λ escrito por textoNumero), criando as pastas e o cabeçalho
+// quando necessário (ver acrescentarCsv). Lança std::invalid_argument se lambdas e regioes
+// tiverem tamanhos diferentes e std::runtime_error se o arquivo não puder ser aberto ou gravado.
+void registrarCurva(const std::string& arquivoCsv, const std::string& imagem, const Opcoes& op,
+                    const std::vector<double>& lambdas, const std::vector<int>& regioes);
+
 // Executa grafoseg cousty: com --mediana, aplica o filtro de mediana a img (já no modo pedido);
 // constrói UMA única MST, corta-a em cada λ de op.lambdas e grava, para cada λ, as saídas
-// regioes, media e contornos (sobre img, sem o filtro), além do mapa de saliência. Imprime o
+// regioes, media e contornos (sobre img, sem o filtro), além do mapa de saliência; com --curva,
+// acrescenta a curva regiões × λ da mesma MST, sem figuras. Imprime o
 // número de regiões, o tempo da MST e o de cada corte, que mostra o custo de cada λ adicional.
 // msLeitura é o tempo de leitura do arquivo e msConversao o da conversão para cinza (0 no modo
 // cor), ambos medidos pelo main. Devolve o código de saída do programa (1 se dois λ tiverem o
