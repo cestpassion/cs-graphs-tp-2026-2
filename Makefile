@@ -47,6 +47,7 @@ FONTES_APP := src/app/main.cpp
 FONTES_APP += src/app/Opcoes.cpp
 FONTES_APP += src/app/AppFH.cpp
 FONTES_APP += src/app/AppCousty.cpp
+FONTES_APP += src/app/AppIFT.cpp
 
 # Testes: testes/teste_<modulo>.cpp, executado por make teste-<modulo>
 TESTES := testes/teste_imagem.cpp
