@@ -3,6 +3,7 @@
 #include "app/Opcoes.hpp"
 #include "app/Saidas.hpp"
 #include "imagem/Imagem.hpp"
+#include "imagem/Visualizacao.hpp"
 
 #include <chrono>
 #include <exception>
@@ -62,8 +63,8 @@ int main(int argc, char* argv[]) {
             const std::string destino =
                 caminhoSaida(op->saida, nome, "copia", op->modo == "cinza", "original", "copia");
 
-            // salva imagem
-            if (!img->salvar(destino)) {
+            // salva a imagem, sempre em RGB, como as demais saidas
+            if (!emRgb(*img).salvar(destino)) {
                 std::cerr << "Erro ao salvar imagem: " << destino << "\n";
                 return 1;
             }

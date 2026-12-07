@@ -13,22 +13,6 @@ void verificarDimensoes(int largura, int altura, std::size_t n) {
         static_cast<std::size_t>(largura) * static_cast<std::size_t>(altura) != n)
         throw std::invalid_argument("dimensoes e dados incompativeis");
 }
-Imagem emRgb(const Imagem& entrada) {
-    verificarDimensoes(entrada.largura, entrada.altura,
-                       static_cast<std::size_t>(entrada.largura) * entrada.altura);
-    if ((entrada.canais != 1 && entrada.canais != 3) ||
-        entrada.dados.size() !=
-            static_cast<std::size_t>(entrada.largura) * entrada.altura * entrada.canais)
-        throw std::invalid_argument("imagem invalida");
-    Imagem saida{
-        entrada.largura, entrada.altura, 3,
-        std::vector<std::uint8_t>(static_cast<std::size_t>(entrada.largura) * entrada.altura * 3)};
-    for (int y = 0; y < entrada.altura; ++y)
-        for (int x = 0; x < entrada.largura; ++x)
-            for (int c = 0; c < 3; ++c)
-                saida.definir(x, y, c, entrada.valor(x, y, entrada.canais == 1 ? 0 : c));
-    return saida;
-}
 
 // Função de mistura do splitmix64: entradas próximas dão saídas sem relação aparente.
 std::uint64_t misturar(std::uint64_t x) {
@@ -76,6 +60,22 @@ std::array<std::uint8_t, 3> corDoRotulo(std::uint64_t rotulo, unsigned semente) 
 // Semente fixa das cores de desenharSementes (a mesma de coresAleatorias por padrão).
 constexpr unsigned sementeCoresSementes = 2026;
 }  // namespace
+Imagem emRgb(const Imagem& entrada) {
+    verificarDimensoes(entrada.largura, entrada.altura,
+                       static_cast<std::size_t>(entrada.largura) * entrada.altura);
+    if ((entrada.canais != 1 && entrada.canais != 3) ||
+        entrada.dados.size() !=
+            static_cast<std::size_t>(entrada.largura) * entrada.altura * entrada.canais)
+        throw std::invalid_argument("imagem invalida");
+    Imagem saida{
+        entrada.largura, entrada.altura, 3,
+        std::vector<std::uint8_t>(static_cast<std::size_t>(entrada.largura) * entrada.altura * 3)};
+    for (int y = 0; y < entrada.altura; ++y)
+        for (int x = 0; x < entrada.largura; ++x)
+            for (int c = 0; c < 3; ++c)
+                saida.definir(x, y, c, entrada.valor(x, y, entrada.canais == 1 ? 0 : c));
+    return saida;
+}
 Rotulos compactarRotulos(const Rotulos& r) {
     std::unordered_map<int, int> novoRotulo;
     Rotulos saida;
