@@ -4,7 +4,7 @@
 
 Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
-> **Situação:** repositório em montagem. O código ainda não existe; o trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
+> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher) e `cousty` (Cousty et al.) já estão implementados; `ift` e `arborescencia` estão em andamento. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
 
 ## Sobre
 
@@ -96,7 +96,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1 e ainda não existe.
+> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh` e `cousty`; `ift` e `arborescencia` ainda terminam com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh`.
 
 ```bash
 make                    # compila build/grafoseg

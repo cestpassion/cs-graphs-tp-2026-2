@@ -4,6 +4,9 @@
 #include "segmentacao/Rotulos.hpp"
 #include "segmentacao/Semente.hpp"
 
+// Visualizações dos resultados. Toda imagem devolvida tem 3 canais (RGB, sem alfa), mesmo
+// quando a entrada é em cinza.
+
 // Numera os rótulos pela ordem da primeira ocorrência.
 Rotulos compactarRotulos(const Rotulos& r);
 // Conta rótulos distintos.
