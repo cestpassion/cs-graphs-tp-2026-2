@@ -487,6 +487,20 @@ void testeEntradasInvalidas() {
     VERIFICA(lancaArgumentoInvalido([] { segmentarArborescencia(criarGrafo(-1, {}), 1); }));
     VERIFICA(lancaArgumentoInvalido([] { segmentarArborescencia(criarGrafo(2, {{0, 5, 1}}), 1); }));
 
+    // Num grafo de imagem os rótulos são um por pixel: largura·altura tem de valer numVertices.
+    // Sem grade (largura = altura = 0), o grafo é aceito como está.
+    GrafoDirecionado grade = criarGrafo(4, {});
+    grade.largura = 3;
+    grade.altura = 3;
+    VERIFICA(lancaArgumentoInvalido([&] { segmentarArborescencia(grade, 1); }));
+    grade.largura = -2;
+    grade.altura = -2;
+    VERIFICA(lancaArgumentoInvalido([&] { segmentarArborescencia(grade, 1); }));
+    grade.largura = 2;
+    grade.altura = 2;
+    VERIFICA(segmentarArborescencia(grade, 1) == (Rotulos{0, 1, 2, 3}));
+    VERIFICA(segmentarArborescencia(criarGrafo(3, {}), 1) == (Rotulos{0, 1, 2}));
+
     const Imagem img = imagemAleatoria(3, 2, 1, 1);
     VERIFICA(
         lancaArgumentoInvalido([&] { construirGrafoDirecionado(img, Vizinhanca::Oito, -0.1); }));

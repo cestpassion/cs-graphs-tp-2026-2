@@ -26,5 +26,6 @@ Arborescencia chuLiuEdmonds(const GrafoDirecionado& g, int raiz);
 // Segmentação com raiz virtual r* = numVertices e um arco r*→v de custo lambda para todo
 // pixel v: cada subárvore pendurada em r* na arborescência mínima é uma região, e lambda
 // controla a granularidade. Rótulos contíguos de 0 a R − 1 na ordem dos pixels. Lança
-// std::invalid_argument se lambda não for finito e ≥ 0 ou se g for inválido (como acima).
+// std::invalid_argument se lambda não for finito e ≥ 0, se g tiver largura ou altura ≠ 0
+// e elas forem negativas ou largura·altura ≠ numVertices, ou se g for inválido (como acima).
 Rotulos segmentarArborescencia(const GrafoDirecionado& g, double lambda);

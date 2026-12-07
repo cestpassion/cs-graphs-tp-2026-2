@@ -41,6 +41,20 @@ void validarGrafo(const GrafoDirecionado& g) {
     }
 }
 
+// Num grafo de imagem cada vértice é um pixel, e os rótulos são um por pixel: largura e
+// altura ≥ 0 e largura·altura = numVertices. largura = altura = 0 indica grafo sem grade.
+void validarDimensoes(const GrafoDirecionado& g) {
+    if (g.largura == 0 && g.altura == 0) {
+        return;
+    }
+    if (g.largura < 0 || g.altura < 0 ||
+        static_cast<long long>(g.largura) * g.altura != g.numVertices) {
+        throw std::invalid_argument("dimensoes " + std::to_string(g.largura) + " x " +
+                                    std::to_string(g.altura) + " incoerentes com " +
+                                    std::to_string(g.numVertices) + " vertices");
+    }
+}
+
 // Índice, em arcos, do arco mais barato que entra em cada vértice ativo (−1 se nenhum
 // entra). Nos empates fica o primeiro da lista, o que torna o resultado determinístico.
 std::vector<int> menorEntrada(const std::vector<ArcoAtivo>& arcos, int ativos) {
@@ -276,6 +290,7 @@ Rotulos segmentarArborescencia(const GrafoDirecionado& g, double lambda) {
         throw std::invalid_argument("lambda deve ser finito e >= 0, recebeu " +
                                     std::to_string(lambda));
     }
+    validarDimensoes(g);
     validarGrafo(g);
     const int n = g.numVertices;
 
