@@ -52,7 +52,7 @@ CABECALHOS := $(wildcard src/*/*.hpp testes/*.hpp stb/*.h)
 
 ALVOS_TESTES := $(patsubst testes/teste_%.cpp,teste-%,$(TESTES))
 
-.PHONY: all testes experimentos limpar verificar-imagem $(ALVOS_TESTES)
+.PHONY: all testes experimentos limpar $(ALVOS_TESTES)
 
 # Compilação principal
 all: $(BUILD)/grafoseg$(EXE)
@@ -78,15 +78,11 @@ testes:
 $(ALVOS_TESTES): teste-%: $(BUILD)/teste_%$(EXE)
 	$(EXECUTAR)
 
-# Verifica o código de imagem sem gerar executável
-verificar-imagem:
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fsyntax-only src/imagem/Imagem.cpp
-
 # Experimentos
 experimentos: all 
 	@echo Script de experimentos ainda nao integrado. 
 	@exit 1
 
-# REmove os arquivos compilados
-limpar: 
+# Remove os arquivos compilados
+limpar:
 	$(REMOVER_BUILD)
