@@ -65,17 +65,17 @@ void testeOpcaoCustoIFT() {
 
 void testeSaidasSeparadasPorFuncaoDeCusto() {
     const std::string pastaSaida = "saida";
-    const std::string imagem = "imagem_12345";
-    const std::string parametros = "sementes_67890_v8";
+    const std::string imagem = "imagem";
+    const std::string parametros = "sementes-v8";
 
     const std::string regioesMax =
-        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "_fmax", "regioes");
+        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "-fmax", "regioes");
     const std::string regioesSoma =
-        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "_fsum", "regioes");
+        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "-fsum", "regioes");
     const std::string custosMax =
-        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "_fmax", "custo");
+        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "-fmax", "custo");
     const std::string custosSoma =
-        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "_fsum", "custo");
+        caminhoSaida(pastaSaida, imagem, "ift", false, parametros + "-fsum", "custo");
 
     VERIFICA(regioesMax != regioesSoma);
     VERIFICA(custosMax != custosSoma);

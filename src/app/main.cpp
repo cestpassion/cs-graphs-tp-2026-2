@@ -1,3 +1,5 @@
+#include "app/AppCousty.hpp"
+#include "app/AppFH.hpp"
 #include "app/Opcoes.hpp"
 #include "app/Saidas.hpp"
 #include "grafo/GrafoImagem.hpp"
@@ -53,27 +55,31 @@ int main(int argc, char* argv[]) {
             return 0;
         }
 
-        // carrega a imagem
-        const auto inicioLeitura = Relogio::now();
+        // carrega a imagem (ms_leitura mede só a leitura do arquivo)
+        const auto inicioLeitura = std::chrono::steady_clock::now();
         auto img = Imagem::carregar(op->imagem);
+        const double msLeitura = std::chrono::duration<double, std::milli>(
+                                     std::chrono::steady_clock::now() - inicioLeitura)
+                                     .count();
 
         if (!img) {
             std::cerr << "Erro ao carregar a imagem: " << op->imagem << "\n";
             return 1;
         }
-        const double msLeitura = milissegundosDesde(inicioLeitura);
 
-        const auto inicioPreprocessamento = Relogio::now();
         std::optional<Imagem> imagemOriginal;
         if (op->metodo == "ift") {
             imagemOriginal = *img;
         }
 
-        // converte para escala cinza
+        // converte para escala cinza (pré-processamento, somado a ms_preproc)
+        const auto inicioConversao = std::chrono::steady_clock::now();
         if (op->modo == "cinza") {
             img = img->emCinza();
         }
-        double msPreproc = milissegundosDesde(inicioPreprocessamento);
+        const double msConversao = std::chrono::duration<double, std::milli>(
+                                       std::chrono::steady_clock::now() - inicioConversao)
+                                       .count();
 
         // metodo copia
         if (op->metodo == "copia") {
@@ -87,40 +93,62 @@ int main(int argc, char* argv[]) {
             const std::string nome = std::filesystem::path(op->imagem).stem().string();
 
             // define o caminho de saida
-            const std::filesystem::path destino = std::filesystem::path(op->saida) / nome /
-                                                  op->metodo / op->modo / "original_copia.png";
+            const std::string destino =
+                caminhoSaida(op->saida, nome, "copia", op->modo == "cinza", "original", "copia");
 
             // salva imagem
-            if (!img->salvar(destino.string())) {
-                std::cerr << "Erro ao salvar imagem: " << destino.string() << "\n";
+            if (!img->salvar(destino)) {
+                std::cerr << "Erro ao salvar imagem: " << destino << "\n";
                 return 1;
             }
 
-            std::cout << "Imagem salva em: " << destino.string() << "\n";
+            std::cout << "Imagem salva em: " << destino << "\n";
             return 0;
         }
 
+        // segmentacao de Felzenszwalb e Huttenlocher
+        if (op->metodo == "fh") {
+            return executarFH(*op, *img, msLeitura, msConversao);
+        }
+
+        // segmentacao hierarquica de Cousty et al.
+        if (op->metodo == "cousty") {
+            // filtros e metricas ainda nao integrados
+            if (op->mediana || !op->metricas.empty()) {
+                std::cerr << "Filtros e metricas ainda nao integrados\n";
+                return 1;
+            }
+            return executarCousty(*op, *img);
+        }
+
         if (op->metodo == "ift") {
+            double msPreproc = msConversao;
             if (op->mediana) {
                 const auto inicioMediana = Relogio::now();
                 img = filtroMediana3x3(*img);
                 msPreproc += milissegundosDesde(inicioMediana);
             }
 
+            // caminhoSaida (#8) separa os termos dos parametros com "-" e recusa "_"
             const std::string nome = std::filesystem::path(op->imagem).stem().string();
             const std::string diretorioImagem = nome + "_" + identificadorCaminho(op->imagem);
             std::string parametros = op->sementes.empty()
                                          ? "grade" + std::to_string(op->gradeY) + "x" +
                                                std::to_string(op->gradeX)
-                                         : std::filesystem::path(op->sementes).stem().string() + "_" +
+                                         : std::filesystem::path(op->sementes).stem().string() + "-" +
                                                identificadorCaminho(op->sementes);
-            parametros += "_v" + std::to_string(op->vizinhanca);
+            for (char& caractere : parametros) {
+                if (caractere == '_') {
+                    caractere = '-';
+                }
+            }
+            parametros += "-v" + std::to_string(op->vizinhanca);
             if (op->mediana) {
-                parametros += "_mediana";
+                parametros += "-mediana";
             }
             const FuncaoCustoIFT funcaoCusto =
                 op->custoIFT == "soma" ? FuncaoCustoIFT::Soma : FuncaoCustoIFT::Maximo;
-            parametros += (funcaoCusto == FuncaoCustoIFT::Maximo) ? "_fmax" : "_fsum";
+            parametros += (funcaoCusto == FuncaoCustoIFT::Maximo) ? "-fmax" : "-fsum";
 
             std::vector<Semente> sementes;
             if (!op->sementes.empty()) {

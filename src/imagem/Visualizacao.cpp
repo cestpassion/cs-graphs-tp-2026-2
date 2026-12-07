@@ -2,79 +2,188 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <limits>
-#include <random>
 #include <stdexcept>
 #include <unordered_map>
 
 namespace {
-void dimensoes(int w,int h,std::size_t n) {
-    if (w<=0 || h<=0 || static_cast<std::size_t>(w)*static_cast<std::size_t>(h)!=n)
+void verificarDimensoes(int largura, int altura, std::size_t n) {
+    if (largura <= 0 || altura <= 0 ||
+        static_cast<std::size_t>(largura) * static_cast<std::size_t>(altura) != n)
         throw std::invalid_argument("dimensoes e dados incompativeis");
 }
-Imagem rgb(const Imagem& in) {
-    dimensoes(in.largura,in.altura,static_cast<std::size_t>(in.largura)*in.altura);
-    if ((in.canais!=1 && in.canais!=3) || in.dados.size()!=static_cast<std::size_t>(in.largura)*in.altura*in.canais)
+Imagem emRgb(const Imagem& entrada) {
+    verificarDimensoes(entrada.largura, entrada.altura,
+                       static_cast<std::size_t>(entrada.largura) * entrada.altura);
+    if ((entrada.canais != 1 && entrada.canais != 3) ||
+        entrada.dados.size() !=
+            static_cast<std::size_t>(entrada.largura) * entrada.altura * entrada.canais)
         throw std::invalid_argument("imagem invalida");
-    Imagem out{in.largura,in.altura,3,std::vector<std::uint8_t>(static_cast<std::size_t>(in.largura)*in.altura*3)};
-    for (int y=0;y<in.altura;++y) for(int x=0;x<in.largura;++x)
-        for(int c=0;c<3;++c) out.definir(x,y,c,in.valor(x,y,in.canais==1?0:c));
-    return out;
+    Imagem saida{
+        entrada.largura, entrada.altura, 3,
+        std::vector<std::uint8_t>(static_cast<std::size_t>(entrada.largura) * entrada.altura * 3)};
+    for (int y = 0; y < entrada.altura; ++y)
+        for (int x = 0; x < entrada.largura; ++x)
+            for (int c = 0; c < 3; ++c)
+                saida.definir(x, y, c, entrada.valor(x, y, entrada.canais == 1 ? 0 : c));
+    return saida;
 }
+
+// Função de mistura do splitmix64: entradas próximas dão saídas sem relação aparente.
+std::uint64_t misturar(std::uint64_t x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
 }
+
+// Fração em [0, 1) a partir dos 53 bits mais altos.
+double fracao(std::uint64_t x) {
+    return static_cast<double>(x >> 11) / 9007199254740992.0;  // 2^53
+}
+
+std::uint8_t canal8Bits(double v) {
+    return static_cast<std::uint8_t>(std::lround(255 * std::clamp(v, 0.0, 1.0)));
+}
+
+// HSV → RGB, com matiz, saturação e brilho em [0, 1].
+std::array<std::uint8_t, 3> hsvParaRgb(double matiz, double saturacao, double brilho) {
+    const double h = 6 * (matiz - std::floor(matiz));
+    const int setor = static_cast<int>(h) % 6;
+    const double f = h - std::floor(h);
+    const double p = brilho * (1 - saturacao);
+    const double q = brilho * (1 - saturacao * f);
+    const double t = brilho * (1 - saturacao * (1 - f));
+    const double rgb[6][3] = {{brilho, t, p}, {q, brilho, p}, {p, brilho, t},
+                              {p, q, brilho}, {t, p, brilho}, {brilho, p, q}};
+    return {canal8Bits(rgb[setor][0]), canal8Bits(rgb[setor][1]), canal8Bits(rgb[setor][2])};
+}
+
+// Cor de um rótulo, determinística. A matiz avança 1/φ de volta por rótulo (ângulo áureo,
+// ≈ 137,5°): rótulos consecutivos ficam longe no círculo de cores e os n primeiros se
+// espalham por ele. Saturação e brilho vêm de splitmix64 em faixas vivas, para separar
+// também rótulos de matiz parecida. A semente desloca a matiz inicial.
+std::array<std::uint8_t, 3> corDoRotulo(std::uint64_t rotulo, unsigned semente) {
+    const double inversoAureo = 0.6180339887498949;  // 1/φ
+    const double matiz = fracao(misturar(semente)) + static_cast<double>(rotulo) * inversoAureo;
+    const std::uint64_t sorteio = misturar((static_cast<std::uint64_t>(semente) << 32) ^ rotulo);
+    const double saturacao = 0.55 + 0.45 * static_cast<double>(sorteio & 0xFF) / 255;
+    const double brilho = 0.6 + 0.4 * static_cast<double>((sorteio >> 8) & 0xFF) / 255;
+    return hsvParaRgb(matiz, saturacao, brilho);
+}
+
+// Semente fixa das cores de desenharSementes (a mesma de coresAleatorias por padrão).
+constexpr unsigned sementeCoresSementes = 2026;
+}  // namespace
 Rotulos compactarRotulos(const Rotulos& r) {
-    std::unordered_map<int,int> map; Rotulos out; out.reserve(r.size());
-    for(int v:r) { auto it=map.find(v); if(it==map.end()) it=map.emplace(v,static_cast<int>(map.size())).first; out.push_back(it->second); }
-    return out;
+    std::unordered_map<int, int> novoRotulo;
+    Rotulos saida;
+    saida.reserve(r.size());
+    for (int v : r) {
+        auto encontrado = novoRotulo.find(v);
+        if (encontrado == novoRotulo.end())
+            encontrado = novoRotulo.emplace(v, static_cast<int>(novoRotulo.size())).first;
+        saida.push_back(encontrado->second);
+    }
+    return saida;
 }
 int contarRegioes(const Rotulos& r) {
-    auto c=compactarRotulos(r); return c.empty()?0:*std::max_element(c.begin(),c.end())+1;
+    auto compactos = compactarRotulos(r);
+    return compactos.empty() ? 0 : *std::max_element(compactos.begin(), compactos.end()) + 1;
 }
-Imagem coresAleatorias(const Rotulos& r,int w,int h,unsigned semente) {
-    dimensoes(w,h,r.size()); auto labels=compactarRotulos(r);
-    int n=contarRegioes(labels); std::mt19937 gen(semente); std::vector<std::array<std::uint8_t,3>> cores(n);
-    for(auto& cor:cores) for(auto& c:cor) c=static_cast<std::uint8_t>(gen()%256);
-    Imagem out{w,h,3,std::vector<std::uint8_t>(r.size()*3)};
-    for(std::size_t i=0;i<r.size();++i) for(int c=0;c<3;++c) out.dados[i*3+c]=cores[labels[i]][c];
-    return out;
-}
-Imagem corMedia(const Rotulos& r,const Imagem& original) {
-    dimensoes(original.largura,original.altura,r.size()); Imagem out=rgb(original);
-    auto labels=compactarRotulos(r); int n=contarRegioes(labels);
-    std::vector<std::array<unsigned long long,3>> soma(n); std::vector<std::size_t> qtd(n);
-    for(std::size_t i=0;i<r.size();++i) { ++qtd[labels[i]]; for(int c=0;c<3;++c) soma[labels[i]][c]+=out.dados[i*3+c]; }
-    for(std::size_t i=0;i<r.size();++i) for(int c=0;c<3;++c) out.dados[i*3+c]=static_cast<std::uint8_t>((soma[labels[i]][c]+qtd[labels[i]]/2)/qtd[labels[i]]);
-    return out;
-}
-Imagem contornos(const Rotulos& r,const Imagem& original) {
-    dimensoes(original.largura,original.altura,r.size()); Imagem out=rgb(original);
-    int w=original.largura,h=original.altura;
-    for(int y=0;y<h;++y) for(int x=0;x<w;++x) {
-        int i=y*w+x; bool borda=(x+1<w && r[i]!=r[i+1]) || (y+1<h && r[i]!=r[i+w]);
-        if(borda) { int brilho=(out.dados[i*3]*299+out.dados[i*3+1]*587+out.dados[i*3+2]*114)/1000; auto v=static_cast<std::uint8_t>(brilho>127?0:255); for(int c=0;c<3;++c) out.dados[i*3+c]=v; }
+Imagem coresAleatorias(const Rotulos& r, int largura, int altura, unsigned semente) {
+    verificarDimensoes(largura, altura, r.size());
+    auto compactos = compactarRotulos(r);
+    const int n = contarRegioes(compactos);
+    std::vector<std::array<std::uint8_t, 3>> cores(n);
+    for (int rotulo = 0; rotulo < n; ++rotulo) {
+        cores[rotulo] = corDoRotulo(static_cast<std::uint64_t>(rotulo), semente);
     }
-    return out;
+    Imagem saida{largura, altura, 3, std::vector<std::uint8_t>(r.size() * 3)};
+    for (std::size_t i = 0; i < r.size(); ++i)
+        for (int c = 0; c < 3; ++c)
+            saida.dados[i * 3 + c] = cores[compactos[i]][c];
+    return saida;
 }
-Imagem mapaEmCinza(const std::vector<double>& valores,int w,int h) {
-    dimensoes(w,h,valores.size()); double minimo=std::numeric_limits<double>::infinity(),maximo=-minimo;
-    for(double v:valores) if(std::isfinite(v)){minimo=std::min(minimo,v);maximo=std::max(maximo,v);}
-    Imagem out{w,h,3,std::vector<std::uint8_t>(valores.size()*3)};
-    for(std::size_t i=0;i<valores.size();++i) {
-        std::uint8_t v=0;
-        if(std::isfinite(valores[i]) && maximo>minimo) v=static_cast<std::uint8_t>(std::lround(255*((valores[i]-minimo)/(maximo-minimo))));
-        for(int c=0;c<3;++c) out.dados[i*3+c]=v;
+Imagem corMedia(const Rotulos& r, const Imagem& original) {
+    verificarDimensoes(original.largura, original.altura, r.size());
+    Imagem saida = emRgb(original);
+    auto compactos = compactarRotulos(r);
+    int n = contarRegioes(compactos);
+    std::vector<std::array<unsigned long long, 3>> soma(n);
+    std::vector<std::size_t> quantidade(n);
+    for (std::size_t i = 0; i < r.size(); ++i) {
+        ++quantidade[compactos[i]];
+        for (int c = 0; c < 3; ++c)
+            soma[compactos[i]][c] += saida.dados[i * 3 + c];
     }
-    return out;
+    for (std::size_t i = 0; i < r.size(); ++i)
+        for (int c = 0; c < 3; ++c)
+            saida.dados[i * 3 + c] = static_cast<std::uint8_t>(
+                (soma[compactos[i]][c] + quantidade[compactos[i]] / 2) / quantidade[compactos[i]]);
+    return saida;
 }
-Imagem desenharSementes(const Imagem& original,const std::vector<Semente>& sementes) {
-    Imagem out=rgb(original);
-    for(const auto& s:sementes) {
-        if(s.x<0 || s.x>=out.largura || s.y<0 || s.y>=out.altura) throw std::invalid_argument("semente fora da imagem");
-        std::mt19937 g(static_cast<unsigned>(s.rotulo)); std::array<std::uint8_t,3> cor{};
-        for(auto& c:cor) c=static_cast<std::uint8_t>(64+g()%192);
-        for(int y=std::max(0,s.y-1);y<=std::min(out.altura-1,s.y+1);++y)
-            for(int x=std::max(0,s.x-1);x<=std::min(out.largura-1,s.x+1);++x)
-                for(int c=0;c<3;++c) out.definir(x,y,c,cor[c]);
+Imagem contornos(const Rotulos& r, const Imagem& original) {
+    verificarDimensoes(original.largura, original.altura, r.size());
+    Imagem saida = emRgb(original);
+    const int largura = original.largura, altura = original.altura;
+    for (int y = 0; y < altura; ++y)
+        for (int x = 0; x < largura; ++x) {
+            int i = y * largura + x;
+            bool borda =
+                (x + 1 < largura && r[i] != r[i + 1]) || (y + 1 < altura && r[i] != r[i + largura]);
+            if (borda) {
+                int brilho = (saida.dados[i * 3] * 299 + saida.dados[i * 3 + 1] * 587 +
+                              saida.dados[i * 3 + 2] * 114) /
+                             1000;
+                auto v = static_cast<std::uint8_t>(brilho > 127 ? 0 : 255);
+                for (int c = 0; c < 3; ++c)
+                    saida.dados[i * 3 + c] = v;
+            }
+        }
+    return saida;
+}
+Imagem mapaEmCinza(const std::vector<double>& valores, int largura, int altura) {
+    verificarDimensoes(largura, altura, valores.size());
+    const double infinito = std::numeric_limits<double>::infinity();
+    double minimo = infinito, maximo = -infinito;
+    for (double v : valores) {
+        if (std::isfinite(v)) {
+            minimo = std::min(minimo, v);
+            maximo = std::max(maximo, v);
+        }
     }
-    return out;
+    // Metade da amplitude: finita mesmo quando maximo − minimo estoura (ex.: −1e308 e 1e308).
+    // Sem valores finitos ela é −∞, e o ramo da normalização nunca é usado.
+    const double meiaAmplitude = maximo / 2 - minimo / 2;
+    Imagem saida{largura, altura, 3, std::vector<std::uint8_t>(valores.size() * 3)};
+    for (std::size_t i = 0; i < valores.size(); ++i) {
+        const double v = valores[i];
+        std::uint8_t cinza = 0;  // −∞, NaN e mapa constante
+        if (v == infinito) {
+            cinza = 255;
+        } else if (std::isfinite(v) && meiaAmplitude > 0) {
+            const double t = (v / 2 - minimo / 2) / meiaAmplitude;
+            cinza = static_cast<std::uint8_t>(std::lround(255 * std::clamp(t, 0.0, 1.0)));
+        }
+        for (int c = 0; c < 3; ++c) {
+            saida.dados[i * 3 + c] = cinza;
+        }
+    }
+    return saida;
+}
+Imagem desenharSementes(const Imagem& original, const std::vector<Semente>& sementes) {
+    Imagem saida = emRgb(original);
+    for (const auto& s : sementes) {
+        if (s.x < 0 || s.x >= saida.largura || s.y < 0 || s.y >= saida.altura)
+            throw std::invalid_argument("semente fora da imagem");
+        const std::array<std::uint8_t, 3> cor =
+            corDoRotulo(static_cast<std::uint64_t>(s.rotulo), sementeCoresSementes);
+        for (int y = std::max(0, s.y - 1); y <= std::min(saida.altura - 1, s.y + 1); ++y)
+            for (int x = std::max(0, s.x - 1); x <= std::min(saida.largura - 1, s.x + 1); ++x)
+                for (int c = 0; c < 3; ++c)
+                    saida.definir(x, y, c, cor[c]);
+    }
+    return saida;
 }
