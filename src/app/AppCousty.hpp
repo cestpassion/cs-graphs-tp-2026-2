@@ -33,11 +33,11 @@ void registrarCurva(const std::string& arquivoCsv, const std::string& imagem, co
 // Executa grafoseg cousty: com --mediana, aplica o filtro de mediana a img (já no modo pedido);
 // constrói UMA única MST, corta-a em cada λ de op.lambdas e grava, para cada λ, as saídas
 // regioes, media e contornos (sobre img, sem o filtro), além do mapa de saliência; com --curva,
-// acrescenta a curva regiões × λ da mesma MST, sem figuras. Imprime o
-// número de regiões, o tempo da MST e o de cada corte, que mostra o custo de cada λ adicional.
-// msLeitura é o tempo de leitura do arquivo e msConversao o da conversão para cinza (0 no modo
-// cor), ambos medidos pelo main. Devolve o código de saída do programa (1 se dois λ tiverem o
-// mesmo nome ou se uma gravação falhar).
+// acrescenta a curva regiões × λ da mesma MST, sem figuras. Imprime o número de regiões, o
+// tempo da MST e o de cada corte, que mostra o custo de cada λ adicional. msLeitura é o tempo
+// de leitura do arquivo e msConversao o da conversão para cinza (0 no modo cor), ambos medidos
+// pelo main. Devolve o código de saída do programa (1 se dois λ tiverem o mesmo nome ou se uma
+// gravação de figura ou CSV falhar).
 //
 // Com --metricas, grava uma linha por λ, com as colunas da F&H (registrarMedicao):
 // - parametros: textoParametrosCousty(op, λ); regioes: regiões do corte λ;
