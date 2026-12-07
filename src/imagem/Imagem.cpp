@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -14,6 +15,14 @@ namespace {
 // pega número do pixel, vai na posição de início, e escolhe canal
 std::size_t indice(const Imagem& img, int x, int y, int c) {
     return (static_cast<std::size_t>(y) * img.largura + x) * img.canais + c;
+}
+
+// Callback de stbi_write_png_to_func: acrescenta os bytes recebidos ao std::vector<char>
+// apontado por contexto.
+void acrescentarBytes(void* contexto, void* bytes, int tamanho) {
+    auto& buffer = *static_cast<std::vector<char>*>(contexto);
+    const char* inicio = static_cast<const char*>(bytes);
+    buffer.insert(buffer.end(), inicio, inicio + tamanho);
 }
 }  // namespace
 
@@ -46,14 +55,13 @@ std::optional<Imagem> Imagem::carregar(const std::string& caminho) {
     return img;
 }
 
-// grava imagem como arquivo png
 bool Imagem::salvar(const std::string& caminho) const {
-    // valida a imagem
-    if (largura <= 0 || altura <= 0 || (canais != 1 && canais != 3)) {
+    // recusa dimensões inválidas e dados incoerentes com elas (a stb leria fora do vetor)
+    if (largura <= 0 || altura <= 0 || (canais != 1 && canais != 3) ||
+        dados.size() != static_cast<std::size_t>(largura) * altura * canais) {
         return false;
     }
 
-    // cria pasta se não tiver
     const std::filesystem::path destino(caminho);
     if (destino.has_parent_path()) {
         std::error_code erro;
@@ -63,9 +71,20 @@ bool Imagem::salvar(const std::string& caminho) const {
         }
     }
 
-    const int stride = largura * canais;  // quantidade de bytes em linha
-    // grava imagem png e diz se teve sucesso
-    return stbi_write_png(caminho.c_str(), largura, altura, canais, dados.data(), stride) != 0;
+    // codifica o PNG em memória: stbi_write_png ignora as falhas de fwrite e fclose
+    std::vector<char> png;
+    if (stbi_write_png_to_func(acrescentarBytes, &png, largura, altura, canais, dados.data(),
+                               largura * canais) == 0) {
+        return false;
+    }
+
+    std::ofstream arquivo(destino, std::ios::binary);
+    if (!arquivo) {
+        return false;
+    }
+    arquivo.write(png.data(), static_cast<std::streamsize>(png.size()));
+    arquivo.close();  // descarrega o buffer: falta de espaço em disco pode aparecer só aqui
+    return !arquivo.fail();
 }
 
 // converte imagem colorida em tons de cinza
