@@ -51,7 +51,7 @@ std::vector<double> lerLambdas(const std::string& texto) {
         std::string parte =
             texto.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio);
         if (parte.empty()) {
-            throw std::runtime_error("Lista de lambdas inalida: " + texto);
+            throw std::runtime_error("Lista de lambdas invalida: " + texto);
         }
 
         lambdas.push_back(lerReal(parte));
@@ -64,16 +64,23 @@ std::vector<double> lerLambdas(const std::string& texto) {
     return lambdas;
 }
 
-// interpreta uma grade
+// interpreta uma grade LxC (linhas x colunas, inteiros positivos)
 void lerGrade(const std::string& texto, Opcoes& op) {
-    std::size_t pos = texto.find('x');
+    const std::string erroFormato =
+        "Grade invalida: " + texto + ". Utilize o formato LxC, por exemplo 3x3";
 
+    const std::size_t pos = texto.find('x');
     if (pos == std::string::npos) {
-        throw std::runtime_error("Grade invalida. Utilize o formato 3x3");
+        throw std::runtime_error(erroFormato);
     }
 
-    op.gradeY = lerInteiro(texto.substr(0, pos));
-    op.gradeX = lerInteiro(texto.substr(pos + 1));
+    // uma parte vazia (3x, x3) ou não positiva também é erro de formato da grade
+    try {
+        op.gradeY = lerInteiro(texto.substr(0, pos));
+        op.gradeX = lerInteiro(texto.substr(pos + 1));
+    } catch (const std::runtime_error&) {
+        throw std::runtime_error(erroFormato);
+    }
 }
 
 // Verifica se uma opcao pertence ao metodo escolhido
@@ -122,11 +129,11 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
         bool informouGrade = false;
         bool informouSementes = false;
 
-        // percorre as opceos informadas
+        // percorre as opcoes informadas
         for (int i = 3; i < argc; i++) {
             std::string opcao = argv[i];
 
-            // obtem o arguemnto seguinte
+            // obtem o argumento seguinte
             auto proximoValor = [&]() -> std::string {
                 if (i + 1 >= argc || std::string(argv[i + 1]).rfind("--", 0) == 0) {
                     throw std::runtime_error("Valor ausente para " + opcao);
@@ -245,7 +252,7 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
         }
 
         if (informouSementes && !arquivoExiste(op.sementes)) {
-            throw std::runtime_error("Arquivo de sementes inexistentes: " + op.sementes);
+            throw std::runtime_error("Arquivo de sementes inexistente: " + op.sementes);
         }
 
         return op;

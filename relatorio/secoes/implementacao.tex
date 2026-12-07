@@ -1,0 +1,13 @@
+% Parágrafo de implementação (issue #1, entregue na #19). Orçamento: 3 frases, dentro da
+% 1,0 página da Seção 3. A tabela da #10 não tem seção de implementação: este parágrafo abre
+% a Seção 3 (Métodos), entre \section{...} e a primeira subseção, por
+% \input{secoes/implementacao}.
+\paragraph{Implementação.}
+Os métodos foram implementados em C++17 em um único programa de linha de comando, o
+\texttt{grafoseg}, que compila com GCC~9 ou mais recente no Linux e no Windows (MinGW-w64), e
+as imagens são lidas e gravadas com as bibliotecas de domínio público \texttt{stb\_image} e
+\texttt{stb\_image\_write}, sempre em 1 canal (cinza) ou 3 canais (RGB). O código é dividido em
+módulos de imagem (leitura, escrita, filtros e visualizações), de grafo (grafo da imagem,
+estruturas de dados e árvore geradora mínima), de segmentação (um por método) e de linha de
+comando. Os módulos de imagem, de grafo e de segmentação têm testes de unidade, executados por
+\texttt{make testes} e, a cada \emph{pull request}, pela integração contínua do GitHub Actions.
