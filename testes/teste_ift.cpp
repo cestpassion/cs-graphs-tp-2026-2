@@ -35,8 +35,7 @@ ListaAdjacencia criarCaminho(const std::vector<double>& pesos) {
 
 // Enumerar caminhos simples e minimizar o maior peso de aresta e uma referencia
 // independente da fila e da recorrencia de relaxamento usadas pela IFT.
-std::vector<double> custosMinimaxReferencia(const ListaAdjacencia& adj,
-                                            int largura,
+std::vector<double> custosMinimaxReferencia(const ListaAdjacencia& adj, int largura,
                                             const std::vector<Semente>& sementes) {
     std::vector<double> melhores(adj.size(), std::numeric_limits<double>::infinity());
     std::vector<bool> noCaminho(adj.size(), false);
@@ -74,10 +73,9 @@ void testeInicializacaoDasSementes() {
 
 void testeSegmentacaoDeDuasRegioes() {
     const std::vector<int> intensidades = {0, 0, 0, 255, 255, 255};
-    GrafoImagem grafo = construirGrafo(6, 1, Vizinhanca::Quatro,
-                                      [&intensidades](int a, int b) {
-                                          return std::abs(intensidades[a] - intensidades[b]);
-                                      });
+    GrafoImagem grafo = construirGrafo(6, 1, Vizinhanca::Quatro, [&intensidades](int a, int b) {
+        return std::abs(intensidades[a] - intensidades[b]);
+    });
     const FlorestaOtima floresta = ift(listaAdjacencia(grafo), 6, {{0, 0, 7}, {5, 0, 2}});
 
     for (int x = 0; x < 3; ++x) {
@@ -109,9 +107,9 @@ void testePredecessoresEPropriedadeDosCustos() {
 
         VERIFICA(passos < adj.size());
         VERIFICA_IGUAL(floresta.predecessor[atual], -1);
-        const auto raiz = std::find_if(sementes.begin(), sementes.end(), [atual](const Semente& semente) {
-            return indice(semente.x, semente.y, 7) == atual;
-        });
+        const auto raiz = std::find_if(
+            sementes.begin(), sementes.end(),
+            [atual](const Semente& semente) { return indice(semente.x, semente.y, 7) == atual; });
         VERIFICA(raiz != sementes.end());
         if (raiz != sementes.end()) {
             VERIFICA_IGUAL(floresta.rotulo[pixel], raiz->rotulo);
@@ -249,14 +247,14 @@ void testeLeituraCsv() {
     VERIFICA(csvAceito("\xEF\xBB\xBFx,y,rotulo\n0,1,8\n", 4, 5));
 
     const std::vector<std::string> csvInvalidos = {
-        "x,y,label\n0,0,1\n",       // cabecalho incorreto
-        "x,y,rotulo\n\n",           // linha vazia
-        "x,y,rotulo\n0,,1\n",       // campo vazio
-        "x,y,rotulo\n0,0,1,\n",      // virgula final
-        "x,y,rotulo\n0,0,1,2\n",     // coluna extra
-        "x,y,rotulo\na,0,1\n",       // valor nao inteiro
-        "x,y,rotulo\n4,0,1\n",       // coordenada fora da imagem
-        "x,y,rotulo\n0,0,-1\n",      // rotulo negativo
+        "x,y,label\n0,0,1\n",         // cabecalho incorreto
+        "x,y,rotulo\n\n",             // linha vazia
+        "x,y,rotulo\n0,,1\n",         // campo vazio
+        "x,y,rotulo\n0,0,1,\n",       // virgula final
+        "x,y,rotulo\n0,0,1,2\n",      // coluna extra
+        "x,y,rotulo\na,0,1\n",        // valor nao inteiro
+        "x,y,rotulo\n4,0,1\n",        // coordenada fora da imagem
+        "x,y,rotulo\n0,0,-1\n",       // rotulo negativo
         "x,y,rotulo\n0,0,1\n0,0,2\n"  // rotulos conflitantes
     };
     for (const std::string& csv : csvInvalidos) {
@@ -288,8 +286,7 @@ void testeSementesEmGrade() {
     VERIFICA_IGUAL(rotulos.size(), sementes.size());
 
     const std::vector<std::array<int, 4>> casosInvalidos = {
-        {{0, 5, 1, 1}}, {{5, 5, 0, 1}}, {{5, 5, 1, 0}}, {{5, 5, 6, 1}}, {{5, 5, 1, 6}}
-    };
+        {{0, 5, 1, 1}}, {{5, 5, 0, 1}}, {{5, 5, 1, 0}}, {{5, 5, 6, 1}}, {{5, 5, 1, 6}}};
     for (const auto& caso : casosInvalidos) {
         bool lancou = false;
         try {

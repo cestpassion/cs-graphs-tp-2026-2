@@ -91,8 +91,7 @@ int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double ms
         {"sementes", desenharSementes(img, sementes)},
     };
     for (const auto& s : saidas) {
-        const std::string caminho =
-            caminhoSaida(op.saida, nome, "ift", cinza, parametros, s.tipo);
+        const std::string caminho = caminhoSaida(op.saida, nome, "ift", cinza, parametros, s.tipo);
         if (!s.imagem.salvar(caminho)) {
             std::cerr << "Erro ao salvar imagem: " << caminho << "\n";
             return 1;
@@ -107,8 +106,7 @@ int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double ms
               << " | segmentacao: " << msSegmentacao << " ms | grafo: " << msGrafo
               << " ms | preproc: " << msPreproc << " ms\n";
     std::cout << "Saidas em: "
-              << std::filesystem::path(
-                     caminhoSaida(op.saida, nome, "ift", cinza, parametros, "x"))
+              << std::filesystem::path(caminhoSaida(op.saida, nome, "ift", cinza, parametros, "x"))
                      .parent_path()
                      .generic_string()
               << "\n";
