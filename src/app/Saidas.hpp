@@ -15,6 +15,16 @@ std::string textoNumero(double valor);
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
                          const std::string& metodo, bool cinza, const std::string& parametros,
                          const std::string& tipo);
+// Campo de texto do CSV: entre aspas, com as aspas internas duplicadas.
+std::string campoCsv(const std::string& valor);
+
+// Acrescenta linhas (cada uma terminada por '\n') ao CSV, criando as pastas e escrevendo antes
+// o cabeçalho (sem '\n') quando o arquivo não existe ou está vazio. Lança std::runtime_error se
+// o arquivo não puder ser aberto ou gravado (por exemplo, disco cheio). Não deve ser chamada
+// por vários processos ao mesmo tempo no mesmo arquivo.
+void acrescentarCsv(const std::string& arquivoCsv, const std::string& cabecalho,
+                    const std::string& linhas);
+
 // Uma linha do CSV de métricas; os tempos são em milissegundos.
 struct Medicao {
     std::string imagem, metodo, modo, parametros;
