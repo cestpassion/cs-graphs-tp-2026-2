@@ -26,6 +26,16 @@ double lerReal(const std::string& texto) {
     throw std::runtime_error("Numero real invalido: " + texto);
 }
 
+// converte o valor de uma opcao em real finito nao negativo, citando a opcao no erro
+double lerRealDaOpcao(const std::string& opcao, const std::string& texto) {
+    try {
+        return lerReal(texto);
+    } catch (const std::runtime_error&) {
+        throw std::runtime_error("Valor invalido para " + opcao + ": " + texto +
+                                 " (use um numero real finito >= 0)");
+    }
+}
+
 // converte um texto em inteiro positivo
 int lerInteiro(const std::string& texto) {
     try {
@@ -228,12 +238,12 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
             // Arborescencia
             else if (opcao == "--lambda") {
                 exigirMetodo(op, "arborescencia", opcao);
-                op.lambda = lerReal(proximoValor());
+                op.lambda = lerRealDaOpcao(opcao, proximoValor());
             }
 
             else if (opcao == "--alfa") {
                 exigirMetodo(op, "arborescencia", opcao);
-                op.alfa = lerReal(proximoValor());
+                op.alfa = lerRealDaOpcao(opcao, proximoValor());
             }
 
             // Opcao desconhecida
