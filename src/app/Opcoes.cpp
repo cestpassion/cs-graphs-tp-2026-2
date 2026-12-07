@@ -64,16 +64,23 @@ std::vector<double> lerLambdas(const std::string& texto) {
     return lambdas;
 }
 
-// interpreta uma grade
+// interpreta uma grade LxC (linhas x colunas, inteiros positivos)
 void lerGrade(const std::string& texto, Opcoes& op) {
-    std::size_t pos = texto.find('x');
+    const std::string erroFormato =
+        "Grade invalida: " + texto + ". Utilize o formato LxC, por exemplo 3x3";
 
+    const std::size_t pos = texto.find('x');
     if (pos == std::string::npos) {
-        throw std::runtime_error("Grade invalida. Utilize o formato 3x3");
+        throw std::runtime_error(erroFormato);
     }
 
-    op.gradeY = lerInteiro(texto.substr(0, pos));
-    op.gradeX = lerInteiro(texto.substr(pos + 1));
+    // uma parte vazia (3x, x3) ou não positiva também é erro de formato da grade
+    try {
+        op.gradeY = lerInteiro(texto.substr(0, pos));
+        op.gradeX = lerInteiro(texto.substr(pos + 1));
+    } catch (const std::runtime_error&) {
+        throw std::runtime_error(erroFormato);
+    }
 }
 
 // Verifica se uma opcao pertence ao metodo escolhido
