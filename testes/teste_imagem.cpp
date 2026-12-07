@@ -23,6 +23,21 @@ void testeLuminancia() {
     VERIFICA_IGUAL(static_cast<int>(cinza.valor(0, 0, 0)), 151);
 }
 
+// Luminâncias exatas terminadas em ,5 arredondam sempre para cima. Em double,
+// 0,587*36 + 0,114*12 dá 22,4999... e 0,299*5 + 0,587*17 + 0,114*9 dá 12,4999...
+void testeLuminanciaEmpates() {
+    Imagem img;
+    img.largura = 3;
+    img.altura = 1;
+    img.canais = 3;
+    img.dados = {0, 0, 250, 0, 36, 12, 5, 17, 9};  // 28,5; 22,5; 12,5
+
+    const Imagem cinza = img.emCinza();
+    VERIFICA_IGUAL(static_cast<int>(cinza.valor(0, 0, 0)), 29);
+    VERIFICA_IGUAL(static_cast<int>(cinza.valor(1, 0, 0)), 23);
+    VERIFICA_IGUAL(static_cast<int>(cinza.valor(2, 0, 0)), 13);
+}
+
 void testeValorEDefinir() {
     Imagem img;
     img.largura = 2;
@@ -114,6 +129,7 @@ void testeRgbaViraTresCanais() {
 
 int main() {
     testeLuminancia();
+    testeLuminanciaEmpates();
     testeValorEDefinir();
     testarSalvarECarregar();
     testeSalvarRecusaDadosIncoerentes();
