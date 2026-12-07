@@ -22,6 +22,10 @@ namespace {
 
 const double INFINITO = std::numeric_limits<double>::infinity();
 
+// As duas versões de Chu-Liu/Edmonds passam pelos mesmos testes de arborescência.
+using Algoritmo = Arborescencia (*)(const GrafoDirecionado&, int);
+const Algoritmo ALGORITMOS[] = {chuLiuEdmonds, chuLiuEdmondsTarjan};
+
 // Auxiliares
 
 GrafoDirecionado criarGrafo(int numVertices, const std::vector<Arco>& arcos) {
@@ -242,58 +246,66 @@ void testeArcosSeguemOGrafoDaImagem() {
 // deixa b inalcançável; o ótimo é r→b + b→a = 5.
 void testeContraexemplo() {
     const GrafoDirecionado g = criarGrafo(3, {{0, 1, 3}, {0, 2, 4}, {2, 1, 1}});
-    const Arborescencia arb = chuLiuEdmonds(g, 0);
-
-    verificarArborescencia(g, 0, arb);
-    VERIFICA_PERTO(arb.custo, 5.0, 0.0);
-    VERIFICA(arb.pai == (std::vector<int>{-1, 2, 0}));
+    for (Algoritmo algoritmo : ALGORITMOS) {
+        const Arborescencia arb = algoritmo(g, 0);
+        verificarArborescencia(g, 0, arb);
+        VERIFICA_PERTO(arb.custo, 5.0, 0.0);
+        VERIFICA(arb.pai == (std::vector<int>{-1, 2, 0}));
+    }
 }
 
 // a e b escolhem um ao outro (ciclo de custo 2), que é contraído; ao expandir, um deles
 // troca o arco do ciclo pelo arco da raiz: custo 10 + 1 = 11.
 void testeCicloContraido() {
     const GrafoDirecionado g = criarGrafo(3, {{0, 1, 10}, {0, 2, 10}, {1, 2, 1}, {2, 1, 1}});
-    const Arborescencia arb = chuLiuEdmonds(g, 0);
-
-    verificarArborescencia(g, 0, arb);
-    VERIFICA_PERTO(arb.custo, 11.0, 0.0);
-    VERIFICA((arb.pai == std::vector<int>{-1, 0, 1}) || (arb.pai == std::vector<int>{-1, 2, 0}));
+    for (Algoritmo algoritmo : ALGORITMOS) {
+        const Arborescencia arb = algoritmo(g, 0);
+        verificarArborescencia(g, 0, arb);
+        VERIFICA_PERTO(arb.custo, 11.0, 0.0);
+        VERIFICA((arb.pai == std::vector<int>{-1, 0, 1}) ||
+                 (arb.pai == std::vector<int>{-1, 2, 0}));
+    }
 }
 
 void testeLacosIgnorados() {
     const GrafoDirecionado g = criarGrafo(3, {{1, 1, -5}, {0, 1, 5}, {2, 2, 0}, {1, 2, 2}});
-    const Arborescencia arb = chuLiuEdmonds(g, 0);
-
-    verificarArborescencia(g, 0, arb);
-    VERIFICA_PERTO(arb.custo, 7.0, 0.0);
-    VERIFICA(arb.pai == (std::vector<int>{-1, 0, 1}));
+    for (Algoritmo algoritmo : ALGORITMOS) {
+        const Arborescencia arb = algoritmo(g, 0);
+        verificarArborescencia(g, 0, arb);
+        VERIFICA_PERTO(arb.custo, 7.0, 0.0);
+        VERIFICA(arb.pai == (std::vector<int>{-1, 0, 1}));
+    }
 }
 
 void testeRaizSozinha() {
-    const Arborescencia arb = chuLiuEdmonds(criarGrafo(1, {}), 0);
-    VERIFICA(arb.existe);
-    VERIFICA(arb.pai == (std::vector<int>{-1}));
-    VERIFICA_PERTO(arb.custo, 0.0, 0.0);
+    for (Algoritmo algoritmo : ALGORITMOS) {
+        const Arborescencia arb = algoritmo(criarGrafo(1, {}), 0);
+        VERIFICA(arb.existe);
+        VERIFICA(arb.pai == (std::vector<int>{-1}));
+        VERIFICA_PERTO(arb.custo, 0.0, 0.0);
+    }
 }
 
 void testeInalcancavel() {
-    // Nada entra em 2.
-    const Arborescencia semEntrada = chuLiuEdmonds(criarGrafo(3, {{0, 1, 1}, {2, 1, 1}}), 0);
-    VERIFICA(!semEntrada.existe);
-    VERIFICA(semEntrada.pai.empty());
-    VERIFICA_PERTO(semEntrada.custo, 0.0, 0.0);
+    for (Algoritmo algoritmo : ALGORITMOS) {
+        // Nada entra em 2.
+        const Arborescencia semEntrada = algoritmo(criarGrafo(3, {{0, 1, 1}, {2, 1, 1}}), 0);
+        VERIFICA(!semEntrada.existe);
+        VERIFICA(semEntrada.pai.empty());
+        VERIFICA_PERTO(semEntrada.custo, 0.0, 0.0);
 
-    // {2, 3} formam um ciclo no qual nada de fora entra: só aparece depois da contração.
-    const Arborescencia cicloIsolado =
-        chuLiuEdmonds(criarGrafo(4, {{0, 1, 1}, {2, 3, 1}, {3, 2, 1}, {2, 1, 0}}), 0);
-    VERIFICA(!cicloIsolado.existe);
-    VERIFICA(cicloIsolado.pai.empty());
+        // {2, 3} formam um ciclo no qual nada de fora entra: só aparece depois da contração.
+        const Arborescencia cicloIsolado =
+            algoritmo(criarGrafo(4, {{0, 1, 1}, {2, 3, 1}, {3, 2, 1}, {2, 1, 0}}), 0);
+        VERIFICA(!cicloIsolado.existe);
+        VERIFICA(cicloIsolado.pai.empty());
+    }
 }
 
-// Cadeia em que cada rodada contrai um único ciclo, o pior caso em número de rodadas: os
-// arcos i→i+1 custam 0, os i+1→i custam 1 e só o vértice 1 recebe arco da raiz. São m − 1
-// rodadas e uma floresta de contração de profundidade m − 1, sem uso da pilha. O único
-// ótimo é 0→1→2→…→m, de custo igual ao do arco da raiz.
+// Cadeia em que cada contração absorve um único vértice: os arcos i→i+1 custam 0, os
+// i+1→i custam 1 e só o vértice 1 recebe arco da raiz. Na versão direta são m − 1
+// rodadas; nas duas, a floresta de contração tem profundidade m − 1 e é expandida sem
+// recursão. O único ótimo é 0→1→2→…→m, de custo igual ao do arco da raiz.
 void testeCadeiaDeCiclosAninhados() {
     const int m = 3000;
     const double pesoRaiz = 1e6;
@@ -302,15 +314,16 @@ void testeCadeiaDeCiclosAninhados() {
         g.arcos.push_back({i, i + 1, 0});
         g.arcos.push_back({i + 1, i, 1});
     }
-    const Arborescencia arb = chuLiuEdmonds(g, 0);
-
-    VERIFICA(arb.existe);
-    VERIFICA_PERTO(arb.custo, pesoRaiz, 0.0);
-    bool cadeia = arb.pai.size() == static_cast<std::size_t>(m + 1);
-    for (int i = 1; cadeia && i <= m; ++i) {
-        cadeia = arb.pai[i] == i - 1;
+    for (Algoritmo algoritmo : ALGORITMOS) {
+        const Arborescencia arb = algoritmo(g, 0);
+        VERIFICA(arb.existe);
+        VERIFICA_PERTO(arb.custo, pesoRaiz, 0.0);
+        bool cadeia = arb.pai.size() == static_cast<std::size_t>(m + 1);
+        for (int i = 1; cadeia && i <= m; ++i) {
+            cadeia = arb.pai[i] == i - 1;
+        }
+        VERIFICA(cadeia);
     }
-    VERIFICA(cadeia);
 }
 
 // Força bruta em grafos aleatórios de até 7 vértices, com laços, arcos paralelos, pesos
@@ -336,21 +349,76 @@ void testeForcaBruta() {
             g.arcos.push_back({origem, destino, peso});
         }
 
-        const Arborescencia arb = chuLiuEdmonds(g, raiz);
         const double otimo = custoForcaBruta(g, raiz);
-        VERIFICA_IGUAL(arb.existe, std::isfinite(otimo));
-        if (arb.existe) {
+        if (std::isfinite(otimo)) {
             ++comArborescencia;
-            verificarArborescencia(g, raiz, arb);
-            VERIFICA_PERTO(arb.custo, otimo, 1e-9);
         } else {
             ++semArborescencia;
-            VERIFICA(arb.pai.empty());
+        }
+        for (Algoritmo algoritmo : ALGORITMOS) {
+            const Arborescencia arb = algoritmo(g, raiz);
+            VERIFICA_IGUAL(arb.existe, std::isfinite(otimo));
+            if (arb.existe) {
+                verificarArborescencia(g, raiz, arb);
+                VERIFICA_PERTO(arb.custo, otimo, 1e-9);
+            } else {
+                VERIFICA(arb.pai.empty());
+            }
         }
     }
     // Os dois casos precisam ter sido exercitados.
     VERIFICA(comArborescencia > 100);
     VERIFICA(semArborescencia > 100);
+}
+
+// As duas versões em grafos aleatórios maiores que os da força bruta (até 60 vértices),
+// com pesos inteiros pequenos (muitos empates), negativos ou reais: mesma existência e
+// mesmo custo, e cada resultado é uma arborescência válida.
+void testeTarjanIgualDireto() {
+    std::mt19937 sorteio(1977);
+    std::uniform_real_distribution<double> real(-5.0, 20.0);
+    int comArborescencia = 0;
+    for (int rodada = 0; rodada < 1500; ++rodada) {
+        const int n = 1 + static_cast<int>(sorteio() % 60);
+        const int numArcos = static_cast<int>(sorteio() % (6 * n + 1));
+        const int tipoDePeso = rodada % 3;  // 0: inteiros 0..3; 1: inteiros −3..3; 2: reais
+        GrafoDirecionado g = criarGrafo(n, {});
+        for (int k = 0; k < numArcos; ++k) {
+            const int origem = static_cast<int>(sorteio() % n);
+            const int destino = static_cast<int>(sorteio() % n);
+            double peso = real(sorteio);
+            if (tipoDePeso == 0) {
+                peso = static_cast<double>(sorteio() % 4);
+            } else if (tipoDePeso == 1) {
+                peso = static_cast<double>(static_cast<int>(sorteio() % 7) - 3);
+            }
+            g.arcos.push_back({origem, destino, peso});
+        }
+        const int raiz = static_cast<int>(sorteio() % n);
+
+        const Arborescencia direta = chuLiuEdmonds(g, raiz);
+        const Arborescencia tarjan = chuLiuEdmondsTarjan(g, raiz);
+        VERIFICA_IGUAL(tarjan.existe, direta.existe);
+        if (direta.existe && tarjan.existe) {
+            ++comArborescencia;
+            verificarArborescencia(g, raiz, direta);
+            verificarArborescencia(g, raiz, tarjan);
+            VERIFICA_PERTO(tarjan.custo, direta.custo, 1e-9);
+        }
+    }
+    VERIFICA(comArborescencia > 300);
+
+    // Grafos de imagem assimétricos (alfa > 0), em que todo vértice alcança todos.
+    for (int canais : {1, 3}) {
+        const Imagem img = imagemAleatoria(12, 9, canais, 3 * canais);
+        const GrafoDirecionado g = construirGrafoDirecionado(img, Vizinhanca::Oito, 2.0);
+        for (int raiz : {0, 61, 107}) {
+            const Arborescencia direta = chuLiuEdmonds(g, raiz);
+            const Arborescencia tarjan = chuLiuEdmondsTarjan(g, raiz);
+            verificarArborescencia(g, raiz, tarjan);
+            VERIFICA_PERTO(tarjan.custo, direta.custo, 1e-6);
+        }
+    }
 }
 
 // Simetria: com w(u→v) = w(v→u), as arborescências são as árvores geradoras do grafo
@@ -377,10 +445,12 @@ void testeSimetricoIgualKruskal() {
         }
         const GrafoDirecionado d = simetrizar(g);
         const int raiz = static_cast<int>(sorteio() % n);
-        const Arborescencia arb = chuLiuEdmonds(d, raiz);
-
-        verificarArborescencia(d, raiz, arb);
-        VERIFICA_PERTO(arb.custo, kruskal(g).pesoTotal, 1e-9);
+        const double pesoMst = kruskal(g).pesoTotal;
+        for (Algoritmo algoritmo : ALGORITMOS) {
+            const Arborescencia arb = algoritmo(d, raiz);
+            verificarArborescencia(d, raiz, arb);
+            VERIFICA_PERTO(arb.custo, pesoMst, 1e-9);
+        }
     }
 }
 
@@ -390,10 +460,13 @@ void testeImagemSimetricaIgualKruskal() {
         for (Vizinhanca viz : {Vizinhanca::Quatro, Vizinhanca::Oito}) {
             const Imagem img = imagemAleatoria(12, 9, canais, 7 * canais);
             const GrafoDirecionado d = construirGrafoDirecionado(img, viz, 0.0);
+            const double pesoMst = kruskal(construirGrafo(img, viz)).pesoTotal;
             for (int raiz : {0, 50, 107}) {
-                const Arborescencia arb = chuLiuEdmonds(d, raiz);
-                verificarArborescencia(d, raiz, arb);
-                VERIFICA_PERTO(arb.custo, kruskal(construirGrafo(img, viz)).pesoTotal, 1e-6);
+                for (Algoritmo algoritmo : ALGORITMOS) {
+                    const Arborescencia arb = algoritmo(d, raiz);
+                    verificarArborescencia(d, raiz, arb);
+                    VERIFICA_PERTO(arb.custo, pesoMst, 1e-6);
+                }
             }
         }
     }
@@ -401,17 +474,18 @@ void testeImagemSimetricaIgualKruskal() {
 
 // Segmentação com raiz virtual
 
-// Pesos simétricos, distintos e nenhum igual a λ: na MST do grafo com r*, as arestas de
-// peso < λ formam as λ-QFZ e cada uma se liga a r* por um único arco λ. A partição é a do
-// corte λ de Cousty (#5), com os mesmos rótulos.
+// Pesos simétricos e nenhum igual a λ: toda MST do grafo com r* liga cada componente das
+// arestas de peso < λ a r* por um único arco λ, e nenhuma aresta de peso > λ entra. A
+// partição é a do corte λ de Cousty (#5), com os mesmos rótulos.
 void testeRaizVirtualIgualCousty() {
     std::mt19937 sorteio(55);
     for (int rodada = 0; rodada < 20; ++rodada) {
         for (Vizinhanca viz : {Vizinhanca::Quatro, Vizinhanca::Oito}) {
             GrafoImagem g =
                 construirGrafo(6 + rodada % 5, 5 + rodada % 3, viz, [](int, int) { return 0.0; });
-            // Pesos k + 0,5 embaralhados: distintos e nunca iguais a um λ inteiro.
             const int m = static_cast<int>(g.arestas.size());
+
+            // Pesos k + 0,5 embaralhados (distintos) e λ inteiros.
             std::vector<double> pesos(m);
             for (int i = 0; i < m; ++i) {
                 pesos[i] = i + 0.5;
@@ -420,11 +494,21 @@ void testeRaizVirtualIgualCousty() {
             for (int i = 0; i < m; ++i) {
                 g.arestas[i].peso = pesos[i];
             }
-
-            const ArvoreGeradora mst = kruskal(g);
-            const GrafoDirecionado d = simetrizar(g);
+            ArvoreGeradora mst = kruskal(g);
+            GrafoDirecionado d = simetrizar(g);
             for (int lambda : {0, 1, m / 8, m / 4, m / 2, m, m + 1}) {
                 VERIFICA(segmentarArborescencia(d, lambda) == zonasQuasePlanas(mst, lambda));
+            }
+
+            // Pesos inteiros de 0 a 7, com muitos empates abaixo de λ, e λ = l + 0,5: a MST
+            // não é única, mas a partição é.
+            for (Aresta& e : g.arestas) {
+                e.peso = static_cast<double>(sorteio() % 8);
+            }
+            mst = kruskal(g);
+            d = simetrizar(g);
+            for (int l = 0; l <= 8; ++l) {
+                VERIFICA(segmentarArborescencia(d, l + 0.5) == zonasQuasePlanas(mst, l + 0.5));
             }
         }
     }
@@ -471,15 +555,17 @@ void testeLambdaExtremos() {
 
 void testeEntradasInvalidas() {
     const GrafoDirecionado g = criarGrafo(3, {{0, 1, 1}, {1, 2, 1}});
-    VERIFICA(lancaArgumentoInvalido([&] { chuLiuEdmonds(g, -1); }));
-    VERIFICA(lancaArgumentoInvalido([&] { chuLiuEdmonds(g, 3); }));
-    VERIFICA(lancaArgumentoInvalido([] { chuLiuEdmonds(criarGrafo(0, {}), 0); }));
-    VERIFICA(lancaArgumentoInvalido([] { chuLiuEdmonds(criarGrafo(-1, {}), 0); }));
-    VERIFICA(lancaArgumentoInvalido([] { chuLiuEdmonds(criarGrafo(2, {{0, 2, 1}}), 0); }));
-    VERIFICA(lancaArgumentoInvalido([] { chuLiuEdmonds(criarGrafo(2, {{-1, 1, 1}}), 0); }));
-    VERIFICA(lancaArgumentoInvalido([] { chuLiuEdmonds(criarGrafo(2, {{0, 1, INFINITO}}), 0); }));
-    VERIFICA(
-        lancaArgumentoInvalido([] { chuLiuEdmonds(criarGrafo(2, {{0, 1, std::nan("")}}), 0); }));
+    for (Algoritmo algoritmo : ALGORITMOS) {
+        VERIFICA(lancaArgumentoInvalido([&] { algoritmo(g, -1); }));
+        VERIFICA(lancaArgumentoInvalido([&] { algoritmo(g, 3); }));
+        VERIFICA(lancaArgumentoInvalido([&] { algoritmo(criarGrafo(0, {}), 0); }));
+        VERIFICA(lancaArgumentoInvalido([&] { algoritmo(criarGrafo(-1, {}), 0); }));
+        VERIFICA(lancaArgumentoInvalido([&] { algoritmo(criarGrafo(2, {{0, 2, 1}}), 0); }));
+        VERIFICA(lancaArgumentoInvalido([&] { algoritmo(criarGrafo(2, {{-1, 1, 1}}), 0); }));
+        VERIFICA(lancaArgumentoInvalido([&] { algoritmo(criarGrafo(2, {{0, 1, INFINITO}}), 0); }));
+        VERIFICA(
+            lancaArgumentoInvalido([&] { algoritmo(criarGrafo(2, {{0, 1, std::nan("")}}), 0); }));
+    }
 
     VERIFICA(lancaArgumentoInvalido([&] { segmentarArborescencia(g, -1); }));
     VERIFICA(lancaArgumentoInvalido([&] { segmentarArborescencia(g, INFINITO); }));
@@ -519,17 +605,33 @@ void testeEntradasInvalidas() {
 
 // Desempenho
 
-// Imagem 100×100 colorida (ruído), vizinhança 8 e raiz virtual: 10 001 vértices e cerca
-// de 89 mil arcos, o tamanho que a issue recomenda para a versão O(V·E). O caso típico
-// termina em poucas rodadas; no pesado (alfa = 5, λ = 5000) a imagem inteira vira uma
-// região, absorvida aos poucos ao longo de milhares de rodadas, o pior caso que medimos.
+Imagem imagemPlana(int largura, int altura) {
+    Imagem img;
+    img.largura = largura;
+    img.altura = altura;
+    img.canais = 3;
+    img.dados.assign(static_cast<std::size_t>(largura) * altura * 3, 128);
+    return img;
+}
+
+// segmentarArborescencia (versão de Tarjan) em imagens 100×100 coloridas, vizinhança 8,
+// com a raiz virtual: 10 001 vértices e cerca de 89 mil arcos. O pior caso da versão direta
+// é a região plana: com todos os arcos de peso 0, o primeiro ciclo absorve um vértice por
+// rodada, e são V rodadas (medido: cerca de 6 s nesta imagem plana e 1 s no ruído com
+// alfa = 5 e λ = 5000). A versão de Tarjan, O(E log E), resolve todos em centésimos de
+// segundo. A versão direta roda aqui só numa imagem plana 40×40 (cerca de 1600 rodadas).
 void testeDesempenho() {
     struct Caso {
+        const char* nome;
+        Imagem img;
         double alfa, lambda;
     };
-    const Imagem img = imagemAleatoria(100, 100, 3, 2026);
-    for (const Caso caso : {Caso{1, 60}, Caso{5, 5000}}) {
-        const GrafoDirecionado g = construirGrafoDirecionado(img, Vizinhanca::Oito, caso.alfa);
+    const Imagem ruido = imagemAleatoria(100, 100, 3, 2026);
+    const Caso casos[] = {{"ruido", ruido, 1, 60},
+                          {"ruido", ruido, 5, 5000},
+                          {"plana", imagemPlana(100, 100), 0, 60}};
+    for (const Caso& caso : casos) {
+        const GrafoDirecionado g = construirGrafoDirecionado(caso.img, Vizinhanca::Oito, caso.alfa);
 
         const auto inicio = std::chrono::steady_clock::now();
         const Rotulos rotulos = segmentarArborescencia(g, caso.lambda);
@@ -537,13 +639,32 @@ void testeDesempenho() {
         const double segundos = std::chrono::duration<double>(fim - inicio).count();
         const int regioes = *std::max_element(rotulos.begin(), rotulos.end()) + 1;
 
-        std::cout << "Arborescencia 100x100, vizinhanca 8, alfa " << caso.alfa << ", lambda "
-                  << caso.lambda << " (" << g.arcos.size() + g.numVertices
-                  << " arcos com a raiz virtual): " << segundos << " s, " << regioes
-                  << " regioes\n";
+        std::cout << "Arborescencia (Tarjan) 100x100 " << caso.nome << ", vizinhanca 8, alfa "
+                  << caso.alfa << ", lambda " << caso.lambda << " ("
+                  << g.arcos.size() + g.numVertices << " arcos com a raiz virtual): " << segundos
+                  << " s, " << regioes << " regioes\n";
         VERIFICA_IGUAL(rotulos.size(), static_cast<std::size_t>(100 * 100));
-        VERIFICA(segundos < 5.0);
+        VERIFICA(segundos < 1.0);
     }
+
+    // Versão direta no seu pior caso, com a raiz virtual montada aqui.
+    const int lado = 40;
+    GrafoDirecionado plana =
+        construirGrafoDirecionado(imagemPlana(lado, lado), Vizinhanca::Oito, 0);
+    const int n = plana.numVertices;
+    plana.numVertices = n + 1;
+    for (int v = 0; v < n; ++v) {
+        plana.arcos.push_back({n, v, 60});
+    }
+    const auto inicio = std::chrono::steady_clock::now();
+    const Arborescencia arb = chuLiuEdmonds(plana, n);
+    const auto fim = std::chrono::steady_clock::now();
+    const double segundos = std::chrono::duration<double>(fim - inicio).count();
+    std::cout << "Arborescencia (direta) 40x40 plana, vizinhanca 8, lambda 60: " << segundos
+              << " s\n";
+    VERIFICA(arb.existe);
+    VERIFICA_PERTO(arb.custo, 60.0, 0.0);
+    VERIFICA(segundos < 5.0);
 }
 
 }  // namespace
@@ -559,6 +680,7 @@ int main() {
     testeInalcancavel();
     testeCadeiaDeCiclosAninhados();
     testeForcaBruta();
+    testeTarjanIgualDireto();
     testeSimetricoIgualKruskal();
     testeImagemSimetricaIgualKruskal();
     testeRaizVirtualIgualCousty();
