@@ -9,9 +9,8 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
-// o indice indica a posição de um valor dentro do vetor de dados
 namespace {
-// pega número do pixel, vai na posição de início, e escolhe canal
+// Posição do canal c do pixel (x, y) em dados: linha a linha, canais intercalados.
 std::size_t indice(const Imagem& img, int x, int y, int c) {
     return (static_cast<std::size_t>(y) * img.largura + x) * img.canais + c;
 }
@@ -25,30 +24,28 @@ void acrescentarBytes(void* contexto, void* bytes, int tamanho) {
 }
 }  // namespace
 
-// devolve imagem
 std::optional<Imagem> Imagem::carregar(const std::string& caminho) {
     int w = 0, h = 0, canaisOriginais = 0;
 
-    // consulta o arquivo para decidir entre 1 e 3 canais
+    // lê só o cabeçalho, para escolher entre 1 e 3 canais; falha se o arquivo não existe
+    // ou não é uma imagem reconhecida
     if (!stbi_info(caminho.c_str(), &w, &h, &canaisOriginais)) {
-        return std::nullopt;  // se não existe, dá erro
+        return std::nullopt;
     }
 
-    // 1 ou 2 canais, viram 1 e os demais viram 3
-    const int desired_channels = (canaisOriginais <= 2) ? 1 : 3;
+    // cinza e cinza com alfa viram 1 canal; RGB e RGBA viram 3 (o alfa é descartado)
+    const int canaisLidos = (canaisOriginais <= 2) ? 1 : 3;
 
-    // carrega os pixels convertidos para canais
-    unsigned char* pixels = stbi_load(caminho.c_str(), &w, &h, &canaisOriginais, desired_channels);
+    unsigned char* pixels = stbi_load(caminho.c_str(), &w, &h, &canaisOriginais, canaisLidos);
     if (pixels == nullptr) {
-        return std::nullopt;  // caso de falha
+        return std::nullopt;
     }
 
     Imagem img;
     img.largura = w;
     img.altura = h;
-    img.canais = desired_channels;
-    // copia bytes stb para dados
-    img.dados.assign(pixels, pixels + static_cast<std::size_t>(w) * h * desired_channels);
+    img.canais = canaisLidos;
+    img.dados.assign(pixels, pixels + static_cast<std::size_t>(w) * h * canaisLidos);
     stbi_image_free(pixels);
 
     return img;
@@ -110,22 +107,16 @@ Imagem Imagem::emCinza() const {
     return cinza;
 }
 
-// devolve valores
 std::uint8_t Imagem::valor(int x, int y, int c) const {
-    // confere se x, y e c existem na imagem
     assert(x >= 0 && x < largura);
     assert(y >= 0 && y < altura);
     assert(c >= 0 && c < canais);
-    // retorna pixel
     return dados[indice(*this, x, y, c)];
 }
 
-// grava um valor
 void Imagem::definir(int x, int y, int c, std::uint8_t v) {
-    // confere se x, y e c existem na imagem
     assert(x >= 0 && x < largura);
     assert(y >= 0 && y < altura);
     assert(c >= 0 && c < canais);
-    // coloca v em dados
     dados[indice(*this, x, y, c)] = v;
 }
