@@ -37,13 +37,16 @@ Imagem imagemZerada(int largura, int altura, int canais, std::size_t numBytes) {
     return img;
 }
 
-// Verdadeiro se f lança std::invalid_argument com uma mensagem que contém trecho.
+// Verdadeiro se f lança std::invalid_argument com uma mensagem que contém trecho. Exceção
+// de outro tipo também vira falso: falha o VERIFICA, sem abortar os testes seguintes.
 template <typename Funcao>
 bool lancaInvalido(const Funcao& f, const std::string& trecho) {
     try {
         f();
     } catch (const std::invalid_argument& e) {
         return std::string(e.what()).find(trecho) != std::string::npos;
+    } catch (...) {
+        return false;
     }
     return false;
 }
