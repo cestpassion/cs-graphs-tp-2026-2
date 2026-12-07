@@ -4,7 +4,8 @@
 Uso, na raiz do repositório, depois de `make experimentos`:
     python3 scripts/figuras.py
 Requer Pillow. Não roda nenhum método: só lê resultados/ e dados/, reduz os painéis
-escolhidos e grava em relatorio/figuras/:
+escolhidos e grava em relatorio/figuras/ (não versionada: é a pasta figuras/ do projeto do
+Overleaf, em relatorio/TP_de_Grafos___Segmentação_de_Imagens.zip):
   - <imagem>_<modo>_<painel>.png: original (em cinza no modo cinza), fh (k = 300), cousty
     (o mapa de saliência, que resume a hierarquia), ift (sementes, f_max) e arborescencia
     (λ = 30, α = 0 e α = 1), todos na mesma largura;

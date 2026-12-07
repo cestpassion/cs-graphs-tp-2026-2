@@ -5,20 +5,17 @@ build/
 *.exe
 grafoseg
 
+## Python
+__pycache__/
+
 ## Execuções avulsas fora dos experimentos oficiais
 saida/
 
-## LaTeX: auxiliares (main.tex, figuras e o PDF final são versionados)
-relatorio/*.aux
-relatorio/*.bbl
-relatorio/*.blg
-relatorio/*.fdb_latexmk
-relatorio/*.fls
-relatorio/*.log
-relatorio/*.out
-relatorio/*.synctex.gz
-relatorio/*.toc
-relatorio/*.xdv
+## Relatório: só o PDF final e o zip do projeto LaTeX são versionados. O resto é gerado:
+## relatorio/figuras/, por scripts/figuras.py, e os arquivos de quem extrair o zip aqui.
+relatorio/*
+!relatorio/*.pdf
+!relatorio/*.zip
 
 ## Editores e sistema
 .vscode/
