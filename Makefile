@@ -1,35 +1,48 @@
 # Compilador e flags
 CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -O2
-CPPFLAGS:= -Isrc -isystem stb
+CPPFLAGS := -Isrc -isystem stb
+LDFLAGS :=
+# Flags somadas a CXXFLAGS sem substituí-las (o CI usa make FLAGS_EXTRA=-Werror)
+FLAGS_EXTRA :=
 
 # Pasta de compilação
 BUILD := build
 
-# Compatibilidade entre Windows e Linux
-ifeq ($(OS), Windows_NT)
-	EXE := .exe
-	CRIAR_BUILD = if not exist $(BUILD) mkdir $(BUILD)
-	REMOVER_BUILD = if exist $(BUILD) rmdir /S /Q $(BUILD)
-	EXECUTAR = $(subst /,\,$<)
+# Compatibilidade entre Windows (mingw32-make) e Linux (make)
+ifeq ($(OS),Windows_NT)
+    # Receitas sempre no cmd, mesmo com sh no PATH (Git Bash, MSYS2)
+    SHELL := cmd.exe
+    EXE := .exe
+    # Executáveis sem dependência das DLLs do MinGW
+    LDFLAGS += -static
+    CRIAR_BUILD = if not exist $(BUILD) mkdir $(BUILD)
+    REMOVER_BUILD = if exist $(BUILD) rmdir /S /Q $(BUILD)
+    EXECUTAR = $(subst /,\,$<)
 else
-	EXE := 
-	CRIAR_BUILD = mkdir -p $(BUILD)
-	REMOVER_BUILD = rm -rf $(BUILD)
-	EXECUTAR = ./$<
+    EXE :=
+    CRIAR_BUILD = mkdir -p $(BUILD)
+    REMOVER_BUILD = rm -rf $(BUILD)
+    EXECUTAR = ./$<
 endif
 
-# Arquivos fonte compartilhados
+# Fontes. Cada issue acrescenta só os seus .cpp, na lista certa:
+#   FONTES:     módulos ligados ao executável e a todos os testes
+#               (src/imagem, src/grafo, src/segmentacao e src/app/Saidas.cpp);
+#   FONTES_APP: o que só o executável usa (src/app/main.cpp, Opcoes.cpp e App<Metodo>.cpp).
+# Um teste que precise de uma fonte de FONTES_APP a declara junto da regra dos testes, abaixo.
 FONTES := src/imagem/Imagem.cpp
-FONTES += $(wildcard src/app/Opcoes.cpp)
 FONTES += src/grafo/GrafoImagem.cpp
 FONTES += src/grafo/ConjuntosDisjuntos.cpp
 FONTES += src/grafo/FilaPrioridade.cpp
 FONTES += src/grafo/Kruskal.cpp
 FONTES += src/segmentacao/Cousty.cpp
-FONTES += src/app/AppCousty.cpp
 
-# Arquivos de teste
+FONTES_APP := src/app/main.cpp
+FONTES_APP += src/app/Opcoes.cpp
+FONTES_APP += src/app/AppCousty.cpp
+
+# Testes: testes/teste_<modulo>.cpp, executado por make teste-<modulo>
 TESTES := testes/teste_imagem.cpp
 TESTES += testes/teste_grafo.cpp
 TESTES += testes/teste_estruturas.cpp
@@ -40,7 +53,7 @@ CABECALHOS := $(wildcard src/*/*.hpp testes/*.hpp stb/*.h)
 
 ALVOS_TESTES := $(patsubst testes/teste_%.cpp,teste-%,$(TESTES))
 
-.PHONY: all testes experimentos limpar verificar-imagem $(ALVOS_TESTES)
+.PHONY: all testes experimentos limpar $(ALVOS_TESTES)
 
 # Compilação principal
 all: $(BUILD)/grafoseg$(EXE)
@@ -50,29 +63,32 @@ $(BUILD):
 	$(CRIAR_BUILD)
 
 # Gera executável principal
-$(BUILD)/grafoseg$(EXE): src/app/main.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
+$(BUILD)/grafoseg$(EXE): $(FONTES_APP) $(FONTES) $(CABECALHOS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS_EXTRA) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
-# Compila os testes
+# Compila os testes (sem as fontes do app)
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ -static
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS_EXTRA) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
-# Executa todos os testes
-testes: $(ALVOS_TESTES)
+# Um teste que precise de uma fonte de FONTES_APP a declara aqui como pré-requisito do seu
+# executável, e a receita acima liga todos os .cpp dos pré-requisitos. A linha fica depois de
+# all, que deve continuar sendo a primeira regra (o alvo padrão). Exemplo:
+#   $(BUILD)/teste_opcoes$(EXE): src/app/Opcoes.cpp
 
-# Executa um teste especifico
+# Executa todos os testes: com -k, uma falha não interrompe os demais,
+# e o make termina com erro se algum falhou
+testes:
+	$(MAKE) --no-print-directory -k $(ALVOS_TESTES)
+
+# Executa um teste específico
 $(ALVOS_TESTES): teste-%: $(BUILD)/teste_%$(EXE)
 	$(EXECUTAR)
-
-# Verifica o código de imagem sem gerar executável
-verificar-imagem:
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fsyntax-only src/imagem/Imagem.cpp
 
 # Experimentos
 experimentos: all 
 	@echo Script de experimentos ainda nao integrado. 
 	@exit 1
 
-# REmove os arquivos compilados
-limpar: 
+# Remove os arquivos compilados
+limpar:
 	$(REMOVER_BUILD)
