@@ -45,20 +45,20 @@ int main() {
     VERIFICA(sementes.valor(0, 0, 0) != 42 || sementes.valor(0, 0, 1) != 42);
     VERIFICA(caminhoSaida("resultados", "img", "fh", true, "k300", "media") !=
              caminhoSaida("resultados", "img", "fh", false, "k300", "media"));
-    const auto path = std::filesystem::path("build") / "teste_metricas.csv";
-    std::filesystem::remove(path);
+    const auto caminho = std::filesystem::path("build") / "teste_metricas.csv";
+    std::filesystem::remove(caminho);
     Medicao med{"a,b", "fh", "cor", "k300", 3, 3, 8, 2, 1, 2, 3, 4, 5};
-    registrarMedicao(path.string(), med);
-    registrarMedicao(path.string(), med);
-    std::ifstream f(path);
-    std::string header, line, line2;
-    std::getline(f, header);
-    std::getline(f, line);
-    std::getline(f, line2);
-    VERIFICA(header.find("ms_segmentacao") != std::string::npos);
-    VERIFICA(line.find("\"a,b\"") == 0);
-    VERIFICA(line == line2);
-    f.close();
-    std::filesystem::remove(path);
+    registrarMedicao(caminho.string(), med);
+    registrarMedicao(caminho.string(), med);
+    std::ifstream arquivo(caminho);
+    std::string cabecalho, linha, linha2;
+    std::getline(arquivo, cabecalho);
+    std::getline(arquivo, linha);
+    std::getline(arquivo, linha2);
+    VERIFICA(cabecalho.find("ms_segmentacao") != std::string::npos);
+    VERIFICA(linha.find("\"a,b\"") == 0);
+    VERIFICA(linha == linha2);
+    arquivo.close();
+    std::filesystem::remove(caminho);
     return resultadoVerifica();
 }

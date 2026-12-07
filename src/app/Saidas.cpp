@@ -6,14 +6,14 @@
 #include <stdexcept>
 
 namespace {
-std::string csv(const std::string& s) {
-    std::string out = "\"";
-    for (char c : s) {
+std::string campoCsv(const std::string& valor) {
+    std::string texto = "\"";
+    for (char c : valor) {
         if (c == '\"')
-            out += '\"';
-        out += c;
+            texto += '\"';
+        texto += c;
     }
-    return out + '\"';
+    return texto + '\"';
 }
 }  // namespace
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
@@ -24,21 +24,22 @@ std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
         .generic_string();
 }
 void registrarMedicao(const std::string& arquivoCsv, const Medicao& m) {
-    std::filesystem::path p(arquivoCsv);
-    if (p.has_parent_path())
-        std::filesystem::create_directories(p.parent_path());
-    bool cabecalho = !std::filesystem::exists(p) || std::filesystem::file_size(p) == 0;
-    std::ofstream f(p, std::ios::app);
-    f.imbue(std::locale::classic());
-    if (!f)
+    const std::filesystem::path caminho(arquivoCsv);
+    if (caminho.has_parent_path())
+        std::filesystem::create_directories(caminho.parent_path());
+    bool cabecalho = !std::filesystem::exists(caminho) || std::filesystem::file_size(caminho) == 0;
+    std::ofstream arquivo(caminho, std::ios::app);
+    arquivo.imbue(std::locale::classic());
+    if (!arquivo)
         throw std::runtime_error("nao foi possivel abrir o CSV de metricas");
     if (cabecalho)
-        f << "imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,ms_leitura,ms_"
-             "preproc,ms_grafo,ms_segmentacao,ms_saida\n";
-    f << csv(m.imagem) << ',' << m.largura << ',' << m.altura << ',' << csv(m.metodo) << ','
-      << csv(m.modo) << ',' << csv(m.parametros) << ',' << m.vizinhanca << ',' << m.regioes << ','
-      << std::setprecision(12) << m.msLeitura << ',' << m.msPreproc << ',' << m.msGrafo << ','
-      << m.msSegmentacao << ',' << m.msSaida << '\n';
-    if (!f)
+        arquivo << "imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,ms_leitura,ms_"
+                   "preproc,ms_grafo,ms_segmentacao,ms_saida\n";
+    arquivo << campoCsv(m.imagem) << ',' << m.largura << ',' << m.altura << ','
+            << campoCsv(m.metodo) << ',' << campoCsv(m.modo) << ',' << campoCsv(m.parametros) << ','
+            << m.vizinhanca << ',' << m.regioes << ',' << std::setprecision(12) << m.msLeitura
+            << ',' << m.msPreproc << ',' << m.msGrafo << ',' << m.msSegmentacao << ',' << m.msSaida
+            << '\n';
+    if (!arquivo)
         throw std::runtime_error("erro ao gravar metricas");
 }
