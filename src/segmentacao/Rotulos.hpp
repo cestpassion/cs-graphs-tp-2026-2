@@ -1,5 +1,5 @@
 #pragma once
 #include <vector>
 
-// vetor de tamanho largura * altura, e é contíguo
-using Rotulos = std::vector<int>;  // rótulo para o vetor de região de cada pixel
+// Resultado de um método de segmentação (R = número de regiões).
+using Rotulos = std::vector<int>;  // um rótulo por pixel (indice = y*largura + x), contíguos 0..R-1

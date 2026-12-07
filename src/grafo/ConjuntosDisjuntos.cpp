@@ -10,13 +10,13 @@ ConjuntosDisjuntos::ConjuntosDisjuntos(int n) : pai_(n), tamanho_(n, 1), numConj
 }
 
 int ConjuntosDisjuntos::raiz(int x) {
-    // sobe ate a raiz (sem recursao, para nao estourar a pilha).
+    // Sobe até a raiz, sem recursão.
     int raizEncontrada = x;
     while (pai_[raizEncontrada] != raizEncontrada) {
         raizEncontrada = pai_[raizEncontrada];
     }
 
-    // compressao de caminho, todo mundo do caminho passa a apontar para a raiz.
+    // Compressão de caminho: todo mundo do caminho passa a apontar para a raiz.
     while (pai_[x] != raizEncontrada) {
         int proximo = pai_[x];
         pai_[x] = raizEncontrada;
@@ -29,10 +29,10 @@ int ConjuntosDisjuntos::unir(int a, int b) {
     int raizA = raiz(a);
     int raizB = raiz(b);
     if (raizA == raizB) {
-        return raizA;  // ja estao no mesmo conjunto
+        return raizA;  // já estão no mesmo conjunto
     }
 
-    // Uniao por tamanho: o conjunto menor entra embaixo do maior.
+    // União por tamanho: o conjunto menor entra embaixo do maior.
     if (tamanho_[raizA] < tamanho_[raizB]) {
         std::swap(raizA, raizB);
     }

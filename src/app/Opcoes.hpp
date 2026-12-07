@@ -17,7 +17,7 @@ struct Opcoes {
     std::string metricas;
     bool ajuda = false;
 
-    // Felzenswalb e Huttenlocher
+    // Felzenszwalb e Huttenlocher
     double k = 300.0;
     int tamMin = 20;
     double sigma = 0.8;

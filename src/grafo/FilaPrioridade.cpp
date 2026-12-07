@@ -1,4 +1,3 @@
-
 #include "grafo/FilaPrioridade.hpp"
 
 #include <limits>
@@ -20,7 +19,7 @@ std::pair<double, int> FilaPrioridade::extrair(const std::vector<double>& custoA
         if (atualizada) {
             return {melhor.custo, melhor.vertice};
         }
-        // se estiver desatualizada, o laco simplesmente segue para a proxima entrada
+        // Se estiver desatualizada, o laço simplesmente segue para a próxima entrada.
     }
     return {std::numeric_limits<double>::infinity(), -1};
 }
