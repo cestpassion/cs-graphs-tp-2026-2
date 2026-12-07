@@ -36,7 +36,7 @@ std::string textoParametrosFH(const Opcoes& op, int canais) {
     return texto;
 }
 
-int executarFH(const Opcoes& op, const Imagem& img, double msLeitura) {
+int executarFH(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao) {
     const std::string nome = std::filesystem::path(op.imagem).stem().string();
     const std::string parametros = textoParametrosFH(op, img.canais);
     const bool cinza = op.modo == "cinza";
@@ -56,6 +56,8 @@ int executarFH(const Opcoes& op, const Imagem& img, double msLeitura) {
     TemposFH t;
     const Rotulos r = segmentarFH(entrada, viz, p, &t);
     const int regioes = contarRegioes(r);
+    // Pré-processamento: conversão para cinza (main), mediana e gaussiana (segmentarFH).
+    const double msPreproc = msConversao + msMediana + t.msPreproc;
 
     // As visualizações usam a imagem lida, sem filtros.
     inicio = Relogio::now();
@@ -80,8 +82,7 @@ int executarFH(const Opcoes& op, const Imagem& img, double msLeitura) {
     std::cout << "Imagem " << nome << " (" << img.largura << "x" << img.altura << ", modo "
               << op.modo << ", vizinhanca " << op.vizinhanca << "): " << parametros << "\n";
     std::cout << "Regioes: " << regioes << " | segmentacao: " << t.msSegmentacao
-              << " ms | grafo: " << t.msGrafo << " ms | preproc: " << msMediana + t.msPreproc
-              << " ms\n";
+              << " ms | grafo: " << t.msGrafo << " ms | preproc: " << msPreproc << " ms\n";
     std::cout << "Saidas em: "
               << std::filesystem::path(caminhoSaida(op.saida, nome, "fh", cinza, parametros, "x"))
                      .parent_path()
@@ -99,15 +100,14 @@ int executarFH(const Opcoes& op, const Imagem& img, double msLeitura) {
         m.vizinhanca = op.vizinhanca;
         m.regioes = regioes;
         m.msLeitura = msLeitura;
-        m.msPreproc = msMediana + t.msPreproc;
+        m.msPreproc = msPreproc;
         m.msGrafo = t.msGrafo;
         m.msSegmentacao = t.msSegmentacao;
         m.msSaida = msSaida;
         try {
             registrarMedicao(op.metricas, m);
         } catch (const std::exception& e) {
-            std::cerr << "Erro ao registrar as metricas em " << op.metricas << ": " << e.what()
-                      << "\n";
+            std::cerr << "Erro ao registrar as metricas: " << e.what() << "\n";
             return 1;
         }
     }

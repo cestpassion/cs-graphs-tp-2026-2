@@ -26,22 +26,26 @@ int main(int argc, char* argv[]) {
             return 0;
         }
 
-        // carrega a imagem
+        // carrega a imagem (ms_leitura mede só a leitura do arquivo)
         const auto inicioLeitura = std::chrono::steady_clock::now();
         auto img = Imagem::carregar(op->imagem);
+        const double msLeitura = std::chrono::duration<double, std::milli>(
+                                     std::chrono::steady_clock::now() - inicioLeitura)
+                                     .count();
 
         if (!img) {
             std::cerr << "Erro ao carregar a imagem: " << op->imagem << "\n";
             return 1;
         }
 
-        // converte para escala cinza
+        // converte para escala cinza (pré-processamento, somado a ms_preproc)
+        const auto inicioConversao = std::chrono::steady_clock::now();
         if (op->modo == "cinza") {
             img = img->emCinza();
         }
-        const double msLeitura = std::chrono::duration<double, std::milli>(
-                                     std::chrono::steady_clock::now() - inicioLeitura)
-                                     .count();
+        const double msConversao = std::chrono::duration<double, std::milli>(
+                                       std::chrono::steady_clock::now() - inicioConversao)
+                                       .count();
 
         // metodo copia
         if (op->metodo == "copia") {
@@ -70,7 +74,7 @@ int main(int argc, char* argv[]) {
 
         // segmentacao de Felzenszwalb e Huttenlocher
         if (op->metodo == "fh") {
-            return executarFH(*op, *img, msLeitura);
+            return executarFH(*op, *img, msLeitura, msConversao);
         }
 
         // segmentacao hierarquica de Cousty et al.

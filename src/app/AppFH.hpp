@@ -13,6 +13,7 @@
 std::string textoParametrosFH(const Opcoes& op, int canais);
 
 // Executa grafoseg fh: segmenta img (já no modo pedido), grava as saídas regioes, media e
-// contornos e, com --metricas, acrescenta a medição. msLeitura é o tempo de leitura da
-// imagem medido pelo main. Devolve o código de saída do programa.
-int executarFH(const Opcoes& op, const Imagem& img, double msLeitura);
+// contornos e, com --metricas, acrescenta a medição. msLeitura é o tempo de leitura do
+// arquivo e msConversao o da conversão para cinza (0 no modo cor), ambos medidos pelo main;
+// msConversao entra em ms_preproc. Devolve o código de saída do programa.
+int executarFH(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao);
