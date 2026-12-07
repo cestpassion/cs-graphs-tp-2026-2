@@ -3,6 +3,8 @@ CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -O2
 CPPFLAGS := -Isrc -isystem stb
 LDFLAGS :=
+# Flags somadas a CXXFLAGS sem substituí-las (o CI usa make FLAGS_EXTRA=-Werror)
+FLAGS_EXTRA :=
 
 # Pasta de compilação
 BUILD := build
@@ -61,11 +63,11 @@ $(BUILD):
 
 # Gera executável principal
 $(BUILD)/grafoseg$(EXE): $(FONTES_APP) $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS_EXTRA) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
 # Compila os testes (sem as fontes do app)
 $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(FLAGS_EXTRA) $(filter %.cpp,$^) -o $@ $(LDFLAGS)
 
 # Executa todos os testes: com -k, uma falha não interrompe os demais,
 # e o make termina com erro se algum falhou
