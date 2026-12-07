@@ -1,48 +1,57 @@
 % Subseção do método (b) do relatório (issues #5 e #22). Incluída em main.tex por
 % \input{secoes/cousty}. Orçamento: 0,3 página. Referência a juntar a referencias.bib (#10):
-% cousty2018, em relatorio/referencias-cousty.bib.
+% cousty2018, em relatorio/referencias-cousty.bib. \citet gera "Cousty et al. (2018)" no estilo
+% autor-ano do natbib e "Cousty et al. [n]" no numérico. Se faltar espaço (#10), cortar nesta
+% ordem: a comparação com o Algoritmo 1, a frase da figura do mapa e a dos postos em cor; manter
+% a definição, o Teorema 4, a saliência e a convenção de λ.
 \subsection{Cousty et al.}
 \label{sec:cousty}
 
-Cousty et al.~\cite{cousty2018} representam a segmentação por uma \emph{hierarquia} de
-partições. O artigo supõe pesos inteiros e define, para cada inteiro $\lambda$, o conjunto de
-nível $w_\lambda = \{u \in E \mid w(u) < \lambda\}$ (Eq.~1); os componentes conexos de
-$(V, w_\lambda)$ formam a partição de nível $\lambda$, cujas regiões são as \emph{quasi-flat
-zones}: $x$ e $y$ estão na mesma região se \emph{existe} um caminho entre eles com todas as
-arestas de peso menor que $\lambda$. Como $w_{\lambda_1} \subseteq w_{\lambda_2}$ para
+\citet{cousty2018} tratam a segmentação como uma \emph{hierarquia} de partições. Supondo, sem
+perda de generalidade, pesos inteiros em $\{0, \dots, |E| - 1\}$, o conjunto de nível
+$\lambda \in \{0, \dots, |E|\}$ é $w_\lambda = \{u \in E \mid w(u) < \lambda\}$ (Eq.~1), e os
+componentes conexos de $(V, w_\lambda)$ formam a partição de nível $\lambda$: $x$ e $y$ ficam
+na mesma \emph{quasi-flat zone} se \emph{existe} um caminho entre eles com todas as arestas de
+peso menor que $\lambda$. Como $w_{\lambda_1} \subseteq w_{\lambda_2}$ para
 $\lambda_1 \le \lambda_2$, as partições são encaixadas e formam a hierarquia
 $\mathcal{QFZ}(G, w)$ (Eq.~3), dos singletons, no nível 0, até $\{V\}$. Pelo Teorema~4, um
 subgrafo de $G$ é uma árvore geradora mínima se, e somente se, tem a mesma hierarquia que $G$ e
-é mínimo, para a inclusão, com essa propriedade: a hierarquia inteira está nas $n - 1$ arestas
-da árvore, e nenhuma delas é dispensável.
+é mínimo, para a inclusão, com essa propriedade: as $|V| - 1$ arestas da árvore bastam, e
+nenhuma delas é dispensável.
 
-O \emph{mapa de saliência} é uma função nas \emph{arestas}: cada aresta recebe o maior nível em
-que ainda separa duas regiões (Eq.~5), ou seja, $\{x, y\}$ recebe
-$\min\{\lambda \mid x \text{ e } y \text{ estão na mesma região do nível } \lambda\} - 1$
-(Eq.~6). Para a hierarquia de $w$, esse valor é, em \emph{toda} aresta de $G$, o maior peso do
-caminho de $x$ a $y$ na árvore geradora mínima: o próprio peso nas arestas da árvore, e
-possivelmente menos nas demais. Pelo Teorema~1, o mapa determina a hierarquia (Eq.~7), e uma
-única imagem resume todos os níveis.
+O \emph{mapa de saliência} é uma função nas \emph{arestas}: $\{x, y\}$ recebe o maior nível em
+que ainda separa duas regiões (Eq.~5), isto é, $\min\{\lambda \mid [P_\lambda]_x =
+[P_\lambda]_y\} - 1$ (Eq.~6), em que $[P_\lambda]_x$ é a região de $x$ no nível $\lambda$, e,
+pelo Teorema~1, o mapa determina a hierarquia sem perda (Eq.~7). Para
+$\mathcal{QFZ}(G, w)$, como os níveis da árvore geradora mínima e os de $G$ coincidem
+(Teorema~4) e o caminho de $x$ a $y$ na árvore é único, o valor em \emph{toda} aresta de $G$ é
+o maior peso desse caminho: o próprio peso nas arestas da árvore, e possivelmente menos nas
+demais.
 
 O programa corta em $w(u) \le \lambda$. Com pesos inteiros, como em níveis de cinza,
 $w(u) \le \lambda \Leftrightarrow w(u) < \lambda + 1$: o corte $\lambda$ do programa é o nível
 $\lambda + 1$ do artigo. Assim, $\lambda = 0$ dá as zonas planas, que são o nível 1, e o nível
 0, só com singletons, corresponde a $\lambda < 0$. A saliência calculada, o menor $\lambda$ em
-que $x$ e $y$ ficam no mesmo corte, coincide com a do artigo, pois o $-1$ da Eq.~6 compensa a
-desigualdade estrita. Em cor, os pesos são reais, e o artigo usaria os seus postos, por uma
-bijeção crescente, com as mesmas partições.
+que $x$ e $y$ ficam no mesmo corte, coincide com a do artigo, pois o $-1$ da Eq.~6, e também o
+do Algoritmo~1, compensa a desigualdade estrita. Em cor, os pesos são reais, e o artigo usaria
+os seus postos, por uma bijeção crescente: as partições são as mesmas, mas a saliência do
+programa é o peso, e não o posto.
 
-A implementação calcula uma única árvore geradora mínima $T$ por Kruskal, em $O(m \log m)$.
-Cada corte une, com conjuntos disjuntos, as arestas de $T$ com $w \le \lambda$, em tempo quase
-linear em $n$, e o número de regiões, $n - |\{u \in T \mid w(u) \le \lambda\}|$, dá a curva de
-regiões por $\lambda$ sem montar os rótulos. Criando um nó a cada união das arestas de $T$ em
-ordem de peso, obtém-se a árvore de partições binária citada no artigo (\emph{binary partition
-tree by altitude ordering}), com $2n - 1$ nós; a saliência de $\{x, y\}$ é a altitude, o peso da
-união, do ancestral comum mais baixo de $x$ e $y$, obtido por \emph{binary lifting} em
-$O(\log n)$ após um preparo em $O(n \log n)$, enquanto o Algoritmo~1 do artigo, com ancestral
-comum em tempo constante, é linear. Na figura, cada pixel recebe a maior saliência $s$ das suas
-arestas, na escala crescente $255\sqrt{s / s_{\max}}$.
+A implementação calcula, pelo algoritmo de Kruskal, uma única árvore geradora mínima, em tempo
+$O(|E| \log |E|)$. Cada corte une, com conjuntos disjuntos, as arestas da árvore com $w \le \lambda$, em tempo
+quase linear em $|V|$, e o número de regiões, $|V|$ menos o número dessas arestas, dá a curva
+de regiões por $\lambda$ sem montar os rótulos. Unindo as arestas da árvore em ordem de peso e
+criando um nó a cada união, obtém-se a árvore de partições binária (\emph{binary partition tree
+by altitude ordering}), com $2|V| - 1$ nós; a saliência de $\{x, y\}$ é a altitude (o peso da
+união) do ancestral comum mais baixo de $x$ e $y$, obtido por \emph{binary lifting} em
+$O(\log |V|)$ após um preparo em $O(|V| \log |V|)$, enquanto o Algoritmo~1 do artigo, com
+ancestral comum em tempo constante, é linear. A figura do mapa, em que cada pixel recebe a
+maior saliência das suas arestas, é só uma visualização e pode perder informação; a
+representação fiel do artigo, na vizinhança~4, usa a grade de Khalimsky (Fig.~5).
 % TODO(#9): valores de λ escolhidos pela curva regiões × λ (--curva), com o número de regiões
-% de cada um, em cinza e em cor.
+% de cada um, em cinza e em cor, e o critério da escolha (#5). Proposta: em cada imagem, os
+% menores λ inteiros com no máximo ~1000, ~100 e ~10 regiões, uma ordem de grandeza entre um
+% nível e o seguinte (do fino ao grosso).
 % TODO(#9): figura com 3 níveis da hierarquia (cortes λ) e o mapa de saliência, com legenda
-% (imagem, modo, vizinhança, λ e número de regiões).
+% (imagem, modo, vizinhança, λ e número de regiões); a escala da figura do mapa é
+% 255·√(s / s_máx), crescente (ver imagemSaliencia em src/segmentacao/Cousty.hpp).
