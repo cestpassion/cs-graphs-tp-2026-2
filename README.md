@@ -56,6 +56,7 @@ A IFT é a única exceção à regra dos `Rotulos` contíguos: cada pixel guarda
 ├── .github/              # modelo de pull request
 │   └── workflows/        # integração contínua: compila e testa cada PR
 ├── dados/
+│   ├── gabaritos/        # gabaritos das imagens sintéticas
 │   ├── imagens/          # imagens de entrada (cinza e coloridas)
 │   └── sementes/         # sementes da IFT, uma lista por imagem
 ├── docs/                 # enunciado e material de estudo
@@ -99,7 +100,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty`, `ift` e `arborescencia`; `make experimentos` ainda não está integrado. `--mediana` e `--metricas` valem para todos os métodos, exceto o `copia`.
+> Esta interface é a especificação da issue #1. Todos os métodos estão implementados: `copia`, `fh`, `cousty`, `ift` e `arborescencia`. `make experimentos` regenera `resultados/` (ver [Experimentos](#experimentos)). `--mediana` e `--metricas` valem para todos os métodos, exceto o `copia`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -150,6 +151,31 @@ O `cousty` grava, para cada λ, `lambda<λ>-v<4|8>[-mediana]_<tipo>.png` e, uma 
 O CSV de `--metricas` tem as colunas `imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,ms_leitura,ms_preproc,ms_grafo,ms_segmentacao,ms_saida`, com os tempos em milissegundos. No `cousty`, cada λ gera uma linha: `ms_leitura`, `ms_preproc` (conversão para cinza e mediana) e `ms_grafo` se repetem, porque são feitos uma vez; `ms_segmentacao` é o tempo da MST mais o do corte daquele λ, isto é, o tempo para obter aquela partição a partir do grafo, comparável ao da F&H; `ms_saida` é o das três figuras daquele λ. A árvore de partições, o mapa de saliência e a curva não entram no CSV; o tempo da MST, o de cada corte e o da saliência aparecem na saída padrão.
 
 A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **somente** por `make experimentos`, para que tudo o que o relatório mostra possa ser reproduzido.
+
+### Experimentos
+
+`make experimentos` compila o programa e roda `scripts/experimentos.sh`, que apaga e regenera `resultados/` a partir de `dados/` em menos de um minuto. O script grava as figuras de cada execução, `resultados/metricas.csv`, com uma linha por execução, e `resultados/curva_cousty.csv`, com as regiões × λ do Cousty para λ = 0..255. No Windows, ele precisa do `bash` do Git no `PATH`. Os parâmetros ficam fixos no início do script, sempre em cinza e em cor e com vizinhança 8:
+
+| Método          | Parâmetros                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| `fh`            | `k` ∈ {100, 300, 1000}, tamanho mínimo 20, σ = 0,8; em cor, estratégias `canais` e `rgb`         |
+| `cousty`        | em cada imagem e modo, os menores λ inteiros da curva com no máximo 1000, 100 e 10 regiões     |
+| `ift`           | sementes de `dados/sementes/` com `f_max` e `f_sum`; grade 3×3 com `f_max` como comparação      |
+| `arborescencia` | λ = 30 com α = 0 (simétrica) e α = 1 (assimétrica)                                              |
+
+Há também três execuções extras para comentar no relatório:
+
+- vizinhança 4 × 8, com a `fh` e k = 300, na `coffee`;
+- com e sem mediana, com a `fh` e a `ift`, na `formas_ruido`;
+- o par simétrico × assimétrico da #7: `camera` em cinza, com λ = 30 e α = 0 e com λ = 60 e α = 1.
+
+O script termina com erro se faltar saída em `cinza/` ou `cor/` de algum método ou se duas execuções tiverem o mesmo nome.
+
+Depois, `python3 scripts/figuras.py` (requer Pillow) prepara o material do relatório em `relatorio/figuras/`, sem rodar nenhum método:
+
+- os painéis usados, já reduzidos;
+- a curva regiões × λ para o pgfplots;
+- `resultados.tex`, com as macros `\Reg`, `\Seg`, `\Maior` e `\LambdaCousty`. Elas trazem o número de regiões, o tempo de segmentação e a porcentagem de pixels na maior região de cada painel, para o texto citar os números do CSV. `\Objeto` e `\Acuracia` trazem, para a IFT com as sementes, a porcentagem dos pixels no rótulo 1 e, nas imagens com gabarito, a acurácia pela correspondência de [dados/README.md](dados/README.md).
 
 ## Checklist de qualidade
 
