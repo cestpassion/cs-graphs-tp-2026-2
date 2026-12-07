@@ -225,6 +225,11 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
                 op.lambdas = lerLambdas(proximoValor());
             }
 
+            else if (opcao == "--curva") {
+                exigirMetodo(op, "cousty", opcao);
+                op.curva = proximoValor();
+            }
+
             // Image Foresting Transform
             else if (opcao == "--sementes") {
                 exigirMetodo(op, "ift", opcao);
@@ -290,8 +295,8 @@ void mostrarAjuda() {
                  "  --modo cinza|cor       (padrao: cor)\n"
                  "  --vizinhanca 4|8       (padrao: 8)\n"
                  "  --saida <pasta>        (padrao: saida)\n"
-                 "  --mediana              (padrao: desativado; so fh e arborescencia)\n"
-                 "  --metricas <csv>       (padrao: nenhum; so fh e arborescencia)\n"
+                 "  --mediana              (padrao: desativado; nao vale no copia)\n"
+                 "  --metricas <csv>       (padrao: nenhum; nao vale no copia)\n"
                  "  --ajuda                Exibe esta ajuda\n"
                  "\n"
                  "Opcoes de fh:\n"
@@ -302,6 +307,10 @@ void mostrarAjuda() {
                  "\n"
                  "Opcoes de cousty:\n"
                  "  --lambdas <lista>      (padrao: 10,20,40,80)\n"
+                 "  --curva <csv>          Acrescenta a curva regioes x lambda, com\n"
+                 "                         lambda = 0..255, da mesma MST e sem figuras.\n"
+                 "                         Colunas: imagem,modo,vizinhanca,mediana,lambda,\n"
+                 "                         regioes (mediana: 0 ou 1) (padrao: nenhum)\n"
                  "\n"
                  "Opcoes de ift:\n"
                  "  --sementes <csv>       Arquivo de sementes\n"

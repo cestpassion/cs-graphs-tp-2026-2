@@ -34,13 +34,14 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 
 ## Abordagens
 
-**Felzenszwalb e Huttenlocher.** As arestas são examinadas em ordem crescente de peso, como no algoritmo de Kruskal. Duas regiões se fundem quando a aresta que as separa não é mais pesada que a variação interna de cada uma, somada a uma tolerância `k/|C|` que favorece regiões grandes. Seguimos o artigo:
+**Felzenszwalb e Huttenlocher.** As arestas são examinadas em ordem crescente de peso, como no algoritmo de Kruskal. Duas regiões se fundem quando a aresta mais leve que as liga não é mais pesada que a variação interna de cada uma, somada a uma tolerância `k/|C|` que favorece regiões grandes. Do artigo, seguimos:
 
-- suavização gaussiana com σ = 0,8;
-- tamanho mínimo de região;
-- imagens coloridas segmentadas canal a canal, com interseção dos resultados.
+- a suavização gaussiana com σ = 0,8;
+- a segmentação de imagens coloridas canal a canal, com interseção dos resultados (`--estrategia-cor canais`; a alternativa `rgb`, uma única execução com o peso de cor, é uma variação para comparar).
 
-**Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ. Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida no **mapa de saliência**, que atribui a cada aresta o nível em que suas extremidades passam a pertencer à mesma região.
+Da implementação pública dos autores, e não do texto do artigo, vem o tamanho mínimo de região (`--tam-min`): numa passada final, sem consultar o critério acima, cada região menor que o mínimo é unida a uma vizinha.
+
+**Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ (o artigo usa "menos que λ"; com pesos inteiros, o corte λ do programa é o nível λ + 1 do artigo). Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida, sem perda, no **mapa de saliência**, que atribui a cada aresta o menor λ em que suas extremidades passam a pertencer à mesma região (na convenção do programa; na Eq. 6 do artigo é esse mínimo − 1, com o mesmo valor).
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
 
@@ -96,7 +97,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty` e `arborescencia`; `ift` ainda termina com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh` e `arborescencia`.
+> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty` e `arborescencia`; `ift` ainda termina com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh`, `cousty` e `arborescencia`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -106,28 +107,30 @@ make experimentos       # regenera resultados/ a partir de dados/
 ./build/grafoseg <método> <imagem> [opções]
 ```
 
-| Método          | Opções específicas (padrão)                                                         |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`) |
-| `cousty`        | `--lambdas 10,20,40,80`                                                             |
-| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`                           |
-| `arborescencia` | `--lambda 30` (custo do arco da raiz virtual), `--alfa 1.0` (`0` = simétrico)       |
-| `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                    |
+| Método          | Opções específicas (padrão)                                                              |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`)      |
+| `cousty`        | `--lambdas 10,20,40,80`; `--curva <arquivo.csv>` (nenhum): curva regiões × λ, ver abaixo |
+| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`                                |
+| `arborescencia` | `--lambda 30` (custo do arco da raiz virtual), `--alfa 1.0` (`0` = simétrico)            |
+| `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                         |
+
+Com `--curva <arquivo.csv>`, o `cousty` acrescenta ao arquivo, para λ = 0, 1, …, 255 (os pesos estão em [0, 255]), as colunas `imagem,modo,vizinhanca,mediana,lambda,regioes` (`mediana` é 0 ou 1), com `regioes` = n − #{arestas da MST com peso ≤ λ}, contadas na mesma MST dos cortes e sem gravar figuras.
 
 Opções comuns:
 
-| Opção                      | Efeito (padrão)                                                      |
-| -------------------------- | -------------------------------------------------------------------- |
-| `--modo cinza\|cor`        | Segmentar em cinza ou em cor (`cor`)                                 |
-| `--vizinhanca 4\|8`        | Vizinhança do grafo (`8`)                                            |
-| `--saida <pasta>`          | Pasta base das saídas (`saida`)                                      |
-| `--mediana`                | Filtro de mediana 3×3 antes de segmentar, como experimento adicional |
-| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução                    |
-| `--ajuda`                  | Mostra a ajuda                                                       |
+| Opção                      | Efeito (padrão)                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `--modo cinza\|cor`        | Segmentar em cinza ou em cor (`cor`)                                             |
+| `--vizinhanca 4\|8`        | Vizinhança do grafo (`8`)                                                        |
+| `--saida <pasta>`          | Pasta base das saídas (`saida`)                                                  |
+| `--mediana`                | Filtro de mediana 3×3 antes de segmentar, como experimento adicional             |
+| `--metricas <arquivo.csv>` | Acrescenta tempos e número de regiões da execução (no `cousty`, uma linha por λ) |
+| `--ajuda`                  | Mostra a ajuda                                                                   |
 
 ## Resultados
 
-Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40-v8_contornos.png`, `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png` ou `resultados/flor/arborescencia/cinza/lambda30-alfa1-v8_media.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra.
+Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`, `resultados/flor/cousty/cor/lambda40-v8_contornos.png` ou `resultados/flor/arborescencia/cinza/lambda30-alfa1-v8_media.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. O `copia` grava `original_copia.png`.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |
@@ -137,6 +140,10 @@ Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<
 | `saliencia` | Mapa de saliência (Cousty)                       |
 | `custo`     | Mapa de custos (IFT)                             |
 | `sementes`  | Sementes desenhadas sobre a imagem (IFT)         |
+
+O `cousty` grava, para cada λ, `lambda<λ>-v<4|8>[-mediana]_<tipo>.png` e, uma vez por execução, `hierarquia-v<4|8>[-mediana]_saliencia.png`, uma visualização do mapa de saliência em que cada pixel recebe a maior saliência das suas arestas (o mapa, nas arestas, determina a hierarquia; a figura pode perder informação).
+
+O CSV de `--metricas` tem as colunas `imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,ms_leitura,ms_preproc,ms_grafo,ms_segmentacao,ms_saida`, com os tempos em milissegundos. No `cousty`, cada λ gera uma linha: `ms_leitura`, `ms_preproc` (conversão para cinza e mediana) e `ms_grafo` se repetem, porque são feitos uma vez; `ms_segmentacao` é o tempo da MST mais o do corte daquele λ, isto é, o tempo para obter aquela partição a partir do grafo, comparável ao da F&H; `ms_saida` é o das três figuras daquele λ. A árvore de partições, o mapa de saliência e a curva não entram no CSV; o tempo da MST, o de cada corte e o da saliência aparecem na saída padrão.
 
 A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **somente** por `make experimentos`, para que tudo o que o relatório mostra possa ser reproduzido.
 

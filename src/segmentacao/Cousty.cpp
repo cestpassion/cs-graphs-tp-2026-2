@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 #include "grafo/ConjuntosDisjuntos.hpp"
@@ -18,6 +21,30 @@ std::vector<Aresta> arestasOrdenadas(const ArvoreGeradora& mst) {
     std::stable_sort(arestas.begin(), arestas.end(),
                      [](const Aresta& e, const Aresta& f) { return e.peso < f.peso; });
     return arestas;
+}
+
+// Confere se t é a árvore de partições de um grafo com n pixels. Cada nó interno tem dois
+// filhos: com r raízes (uma por componente conexo), há n folhas e n − r nós internos, ou seja,
+// 2n − r nós. O pai sempre tem índice maior que o filho, o que o AncestralComum usa.
+void validarArvore(const ArvoreParticoes& t, int n) {
+    if (t.altitude.size() != t.pai.size()) {
+        throw std::invalid_argument(
+            "arvore de particoes com pai e altitude de tamanhos diferentes");
+    }
+    const int total = static_cast<int>(t.pai.size());
+    int raizes = 0;
+    for (int v = 0; v < total; ++v) {
+        if (t.pai[v] == -1) {
+            ++raizes;
+        } else if (t.pai[v] <= v || t.pai[v] >= total) {
+            throw std::invalid_argument("arvore de particoes invalida: pai fora da ordem");
+        }
+    }
+    if (total + raizes != 2 * n) {
+        throw std::invalid_argument(
+            "arvore de particoes de outro grafo: " + std::to_string((total + raizes) / 2) +
+            " folhas para " + std::to_string(n) + " pixels");
+    }
 }
 
 // Ancestral comum mais baixo por binary lifting: O(N log N) de preparo e O(log N) por
@@ -143,7 +170,28 @@ int numRegioes(const ArvoreGeradora& mst, double lambda) {
     return n - static_cast<int>(abaixo);
 }
 
+std::vector<int> curvaRegioes(const ArvoreGeradora& mst, const std::vector<double>& lambdas) {
+    const int n = mst.largura * mst.altura;
+    std::vector<double> pesos;
+    pesos.reserve(mst.arestas.size());
+    for (const Aresta& e : mst.arestas) {
+        pesos.push_back(e.peso);
+    }
+    std::sort(pesos.begin(), pesos.end());
+
+    std::vector<int> regioes;
+    regioes.reserve(lambdas.size());
+    for (double lambda : lambdas) {
+        // Com os pesos ordenados, os que satisfazem w ≤ λ formam um prefixo.
+        const auto fim = std::partition_point(pesos.begin(), pesos.end(),
+                                              [lambda](double w) { return w <= lambda; });
+        regioes.push_back(n - static_cast<int>(fim - pesos.begin()));
+    }
+    return regioes;
+}
+
 std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t) {
+    validarArvore(t, g.numVertices());
     std::vector<double> saliencia;
     saliencia.reserve(g.arestas.size());
     if (t.pai.empty()) {
@@ -159,6 +207,11 @@ std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t
 }
 
 Imagem imagemSaliencia(const GrafoImagem& g, const std::vector<double>& saliencia) {
+    if (saliencia.size() != g.arestas.size()) {
+        throw std::invalid_argument("mapa de saliencia com " + std::to_string(saliencia.size()) +
+                                    " valores para " + std::to_string(g.arestas.size()) +
+                                    " arestas");
+    }
     const int n = g.numVertices();
     std::vector<double> porPixel(n, 0.0);
     double maximoFinito = 0.0;
@@ -175,14 +228,16 @@ Imagem imagemSaliencia(const GrafoImagem& g, const std::vector<double>& salienci
     Imagem img;
     img.largura = g.largura;
     img.altura = g.altura;
-    img.canais = 1;
-    img.dados.resize(n);
+    img.canais = 3;
+    img.dados.resize(static_cast<std::size_t>(n) * 3);
     for (int p = 0; p < n; ++p) {
         double v = 255.0;  // +inf (regiões desconexas) vira branco
         if (std::isfinite(porPixel[p])) {
-            v = maximoFinito > 0.0 ? 255.0 * porPixel[p] / maximoFinito : 0.0;
+            // Realce pela raiz quadrada (ver Cousty.hpp): monotônico, 0 → 0 e máx → 255.
+            v = maximoFinito > 0.0 ? 255.0 * std::sqrt(porPixel[p] / maximoFinito) : 0.0;
         }
-        img.dados[p] = static_cast<std::uint8_t>(std::lround(v));
+        std::fill_n(img.dados.begin() + static_cast<std::ptrdiff_t>(p) * 3, 3,
+                    static_cast<std::uint8_t>(std::lround(v)));
     }
     return img;
 }

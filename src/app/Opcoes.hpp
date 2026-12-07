@@ -25,6 +25,7 @@ struct Opcoes {
 
     // Cousty
     std::vector<double> lambdas = {10, 20, 40, 80};
+    std::string curva;  // CSV da curva regioes x lambda (vazio: nao grava)
 
     // Image Foresting Transform
     std::string sementes;

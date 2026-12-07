@@ -9,16 +9,6 @@
 #include <system_error>
 
 namespace {
-std::string campoCsv(const std::string& valor) {
-    std::string texto = "\"";
-    for (char c : valor) {
-        if (c == '\"')
-            texto += '\"';
-        texto += c;
-    }
-    return texto + '\"';
-}
-
 // Parâmetros e tipo formam o nome do arquivo e não podem criar pastas nem ambiguidade.
 void validarTermo(const std::string& valor, const std::string& nome) {
     if (valor.empty() || valor.find_first_of("_/\\") != std::string::npos) {
@@ -53,7 +43,18 @@ std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
             (parametros + "_" + tipo + ".png"))
         .generic_string();
 }
-void registrarMedicao(const std::string& arquivoCsv, const Medicao& m) {
+std::string campoCsv(const std::string& valor) {
+    std::string texto = "\"";
+    for (char c : valor) {
+        if (c == '\"')
+            texto += '\"';
+        texto += c;
+    }
+    return texto + '\"';
+}
+
+void acrescentarCsv(const std::string& arquivoCsv, const std::string& cabecalho,
+                    const std::string& linhas) {
     const std::filesystem::path caminho(arquivoCsv);
     if (caminho.has_parent_path()) {
         std::filesystem::create_directories(caminho.parent_path());
@@ -62,27 +63,49 @@ void registrarMedicao(const std::string& arquivoCsv, const Medicao& m) {
     // caminho não puder ser aberto, o erro aparece logo abaixo.
     std::error_code erro;
     const auto tamanho = std::filesystem::file_size(caminho, erro);
-    const bool cabecalho = erro || tamanho == 0;
+    const bool escreverCabecalho = erro || tamanho == 0;
+
+    // Num arquivo que já tem linhas, o cabeçalho tem de ser o mesmo, para não misturar colunas
+    // (por exemplo, --curva e --metricas apontando para o mesmo arquivo).
+    if (!escreverCabecalho) {
+        std::ifstream existente(caminho);
+        std::string primeira;
+        std::getline(existente, primeira);
+        if (!primeira.empty() && primeira.back() == '\r') {
+            primeira.pop_back();
+        }
+        if (primeira != cabecalho) {
+            throw std::runtime_error("o CSV " + arquivoCsv + " tem outras colunas: \"" + primeira +
+                                     "\"");
+        }
+    }
 
     std::ofstream arquivo(caminho, std::ios::app);
     if (!arquivo) {
-        throw std::runtime_error("nao foi possivel abrir o CSV de metricas: " + arquivoCsv);
+        throw std::runtime_error("nao foi possivel abrir o CSV: " + arquivoCsv);
     }
-    arquivo.imbue(std::locale::classic());
-    if (cabecalho) {
-        arquivo << "imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,"
-                   "ms_leitura,ms_preproc,ms_grafo,ms_segmentacao,ms_saida\n";
+    if (escreverCabecalho) {
+        arquivo << cabecalho << '\n';
     }
-    // Tempos em ms com 3 casas fixas, sem notação científica.
-    arquivo << campoCsv(m.imagem) << ',' << m.largura << ',' << m.altura << ','
-            << campoCsv(m.metodo) << ',' << campoCsv(m.modo) << ',' << campoCsv(m.parametros) << ','
-            << m.vizinhanca << ',' << m.regioes << std::fixed << std::setprecision(3) << ','
-            << m.msLeitura << ',' << m.msPreproc << ',' << m.msGrafo << ',' << m.msSegmentacao
-            << ',' << m.msSaida << '\n';
+    arquivo << linhas;
     // Disco cheio ou sem permissão só aparecem ao descarregar o buffer e fechar o arquivo.
     arquivo.flush();
     arquivo.close();
     if (arquivo.fail()) {
-        throw std::runtime_error("erro ao gravar o CSV de metricas: " + arquivoCsv);
+        throw std::runtime_error("erro ao gravar o CSV: " + arquivoCsv);
     }
+}
+
+void registrarMedicao(const std::string& arquivoCsv, const Medicao& m) {
+    // Tempos em ms com 3 casas fixas, sem notação científica.
+    std::ostringstream linha;
+    linha.imbue(std::locale::classic());
+    linha << campoCsv(m.imagem) << ',' << m.largura << ',' << m.altura << ',' << campoCsv(m.metodo)
+          << ',' << campoCsv(m.modo) << ',' << campoCsv(m.parametros) << ',' << m.vizinhanca << ','
+          << m.regioes << std::fixed << std::setprecision(3) << ',' << m.msLeitura << ','
+          << m.msPreproc << ',' << m.msGrafo << ',' << m.msSegmentacao << ',' << m.msSaida << '\n';
+    acrescentarCsv(arquivoCsv,
+                   "imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,"
+                   "ms_leitura,ms_preproc,ms_grafo,ms_segmentacao,ms_saida",
+                   linha.str());
 }
