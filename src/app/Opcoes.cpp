@@ -51,7 +51,7 @@ std::vector<double> lerLambdas(const std::string& texto) {
         std::string parte =
             texto.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio);
         if (parte.empty()) {
-            throw std::runtime_error("Lista de lambdas inalida: " + texto);
+            throw std::runtime_error("Lista de lambdas invalida: " + texto);
         }
 
         lambdas.push_back(lerReal(parte));
@@ -122,11 +122,11 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
         bool informouGrade = false;
         bool informouSementes = false;
 
-        // percorre as opceos informadas
+        // percorre as opcoes informadas
         for (int i = 3; i < argc; i++) {
             std::string opcao = argv[i];
 
-            // obtem o arguemnto seguinte
+            // obtem o argumento seguinte
             auto proximoValor = [&]() -> std::string {
                 if (i + 1 >= argc || std::string(argv[i + 1]).rfind("--", 0) == 0) {
                     throw std::runtime_error("Valor ausente para " + opcao);
@@ -245,7 +245,7 @@ std::optional<Opcoes> interpretarOpcoes(int argc, char* argv[], std::string& err
         }
 
         if (informouSementes && !arquivoExiste(op.sementes)) {
-            throw std::runtime_error("Arquivo de sementes inexistentes: " + op.sementes);
+            throw std::runtime_error("Arquivo de sementes inexistente: " + op.sementes);
         }
 
         return op;
