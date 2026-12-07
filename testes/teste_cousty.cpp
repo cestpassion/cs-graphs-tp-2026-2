@@ -6,9 +6,11 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <limits>
 #include <queue>
 #include <random>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -16,6 +18,8 @@
 #include "app/AppCousty.hpp"
 #include "app/Opcoes.hpp"
 #include "app/Saidas.hpp"
+#include "imagem/Filtros.hpp"
+#include "imagem/Visualizacao.hpp"
 #include "verifica.hpp"
 
 namespace {
@@ -55,11 +59,30 @@ GrafoImagem grafoAleatorio(int largura, int altura, Vizinhanca viz, unsigned sem
     return construirGrafo(largura, altura, viz, [&](int, int) { return double(dist(gerador)); });
 }
 
+std::vector<std::string> lerLinhas(const std::filesystem::path& caminho) {
+    std::ifstream arquivo(caminho);
+    std::vector<std::string> linhas;
+    for (std::string linha; std::getline(arquivo, linha);) {
+        linhas.push_back(linha);
+    }
+    return linhas;
+}
+
 template <typename F>
 bool lancaInvalido(F f) {
     try {
         f();
     } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
+}
+
+template <typename F>
+bool lancaErro(F f) {
+    try {
+        f();
+    } catch (const std::runtime_error&) {
         return true;
     }
     return false;
@@ -150,6 +173,19 @@ void testeTamanhosInvalidos() {
     semAltitude.altitude.pop_back();
     VERIFICA(lancaInvalido([&] { mapaSaliencia(g, semAltitude); }));
 
+    // Pai fora da ordem (o nó é pai de si mesmo, o pai vem antes do filho ou está além do fim):
+    // o número de folhas não muda, e só a conferência da ordem recusa a árvore, da qual o
+    // ancestral comum depende para calcular as profundidades.
+    ArvoreParticoes laco = t;
+    laco.pai[0] = 0;
+    VERIFICA(lancaInvalido([&] { mapaSaliencia(g, laco); }));
+    ArvoreParticoes invertida = t;
+    invertida.pai[g.numVertices()] = 0;
+    VERIFICA(lancaInvalido([&] { mapaSaliencia(g, invertida); }));
+    ArvoreParticoes alem = t;
+    alem.pai[0] = static_cast<int>(alem.pai.size());
+    VERIFICA(lancaInvalido([&] { mapaSaliencia(g, alem); }));
+
     // Floresta de um grafo desconexo (o pixel 2 está isolado): 3 folhas, 1 nó interno e
     // 2 raízes. A árvore é válida, e pixels de componentes diferentes têm saliência +inf.
     const GrafoImagem desconexo{3, 1, {Aresta{0, 1, 4.0}}};
@@ -178,6 +214,10 @@ void verificaCurva(const GrafoImagem& g, const std::vector<double>& lambdas) {
         const Rotulos r = zonasQuasePlanas(mst, lambdas[i]);
         VERIFICA_IGUAL(curva[i], *std::max_element(r.begin(), r.end()) + 1);
     }
+    // A ordem das arestas não importa: curvaRegioes ordena os pesos antes da busca binária.
+    ArvoreGeradora invertida = mst;
+    std::reverse(invertida.arestas.begin(), invertida.arestas.end());
+    VERIFICA(curvaRegioes(invertida, lambdas) == curva);
 }
 
 void testeCurvaRegioes() {
@@ -204,6 +244,13 @@ void testeCurvaRegioes() {
     VERIFICA(std::is_sorted(curva.rbegin(), curva.rend()));
     VERIFICA_IGUAL(curva.back(), 1);
     VERIFICA(curvaRegioes(kruskal(g), {}).empty());
+
+    // Preto ao lado de branco, em cor: o peso é exatamente 255 (ver pesoCor), e o corte e a
+    // curva em λ = 255 dão uma região, como em cinza.
+    const Imagem pretoBranco{2, 1, 3, {0, 0, 0, 255, 255, 255}};
+    const ArvoreGeradora mstPb = kruskal(construirGrafo(pretoBranco, Vizinhanca::Oito));
+    VERIFICA(curvaRegioes(mstPb, {254, 255}) == (std::vector<int>{2, 1}));
+    VERIFICA(zonasQuasePlanas(mstPb, 255) == (Rotulos{0, 0}));
 }
 
 void testeNomeParametros() {
@@ -225,6 +272,21 @@ void testeNomeParametros() {
     VERIFICA_IGUAL(caminhoSaida("resultados", "flor", "cousty", true, textoParametrosHierarquia(op),
                                 "saliencia"),
                    std::string("resultados/flor/cousty/cinza/hierarquia-v4-mediana_saliencia.png"));
+
+    // Um nome por λ, na ordem de --lambdas; λ com o mesmo nome (repetidos ou com diferença
+    // abaixo de 1e-6) ou com um nome de arquivo acima de 255 bytes são recusados.
+    op.lambdas = {2.5, 1e6, 0};
+    VERIFICA(parametrosDosLambdas(op) ==
+             (std::vector<std::string>{"lambda2.5-v4-mediana", "lambda1000000-v4-mediana",
+                                       "lambda0-v4-mediana"}));
+    op.lambdas = {40, 40};
+    VERIFICA(lancaInvalido([&] { parametrosDosLambdas(op); }));
+    op.lambdas = {0.0000001, 0};
+    VERIFICA(lancaInvalido([&] { parametrosDosLambdas(op); }));
+    op.lambdas = {10, 1e300};
+    VERIFICA(lancaInvalido([&] { parametrosDosLambdas(op); }));
+    op.lambdas = {};
+    VERIFICA(parametrosDosLambdas(op).empty());
 }
 
 void testeCurvaCsv() {
@@ -242,12 +304,7 @@ void testeCurvaCsv() {
     op.mediana = true;
     registrarCurva(caminho.string(), "flor", op, {255}, {1});  // acrescenta, sem novo cabeçalho
 
-    std::ifstream arquivo(caminho);
-    std::vector<std::string> linhas;
-    for (std::string linha; std::getline(arquivo, linha);) {
-        linhas.push_back(linha);
-    }
-    arquivo.close();
+    const std::vector<std::string> linhas = lerLinhas(caminho);
     VERIFICA(linhas ==
              (std::vector<std::string>{"imagem,modo,vizinhanca,mediana,lambda,regioes",
                                        "\"a,b\",\"cinza\",8,0,0,7", "\"a,b\",\"cinza\",8,0,2.5,3",
@@ -257,6 +314,89 @@ void testeCurvaCsv() {
     // Tamanhos diferentes: erro antes de criar o arquivo.
     VERIFICA(lancaInvalido([&] { registrarCurva(caminho.string(), "x", op, {0, 1}, {1}); }));
     VERIFICA(!std::filesystem::exists(caminho));
+
+    // A curva e as métricas no mesmo arquivo: a segunda gravação é recusada, sem misturar
+    // colunas, nas duas ordens.
+    registrarCurva(caminho.string(), "flor", op, {0}, {5});
+    Medicao m{"flor", "cousty", "cinza", "lambda0-v4-mediana", 3, 3, 4, 5, 1, 2, 3, 4, 5};
+    VERIFICA(lancaErro([&] { registrarMedicao(caminho.string(), m); }));
+    std::filesystem::remove(caminho);
+    registrarMedicao(caminho.string(), m);
+    VERIFICA(lancaErro([&] { registrarCurva(caminho.string(), "flor", op, {0}, {5}); }));
+    VERIFICA_IGUAL(lerLinhas(caminho).size(), std::size_t(2));  // cabeçalho e uma medição
+    std::filesystem::remove(caminho);
+}
+
+// O app numa imagem pequena, com --mediana, --metricas e --curva: três figuras por λ e o mapa
+// de saliência, uma linha de métricas por λ e a curva, todos da MST da imagem filtrada; as
+// figuras usam a imagem recebida, sem o filtro.
+void testeExecutarCousty() {
+    std::mt19937 gerador(5);
+    Imagem img{7, 5, 3, std::vector<std::uint8_t>(7 * 5 * 3)};
+    for (std::uint8_t& v : img.dados) {
+        v = static_cast<std::uint8_t>(gerador() % 3 * 100);
+    }
+    const auto pasta = std::filesystem::path("build") / "teste_cousty_app";
+    std::filesystem::remove_all(pasta);
+    Opcoes op;
+    op.metodo = "cousty";
+    op.imagem = "dados/mini.png";
+    op.modo = "cor";
+    op.mediana = true;
+    op.lambdas = {0, 60};
+    op.saida = (pasta / "saida").string();
+    op.metricas = (pasta / "metricas.csv").string();
+    op.curva = (pasta / "curva.csv").string();
+
+    // A tabela de tempos que o app imprime não interessa aqui.
+    std::ostringstream descarte;
+    std::streambuf* anterior = std::cout.rdbuf(descarte.rdbuf());
+    const int codigo = executarCousty(op, img, 1.0, 0.0);
+    std::cout.rdbuf(anterior);
+    VERIFICA_IGUAL(codigo, 0);
+
+    const GrafoImagem g = construirGrafo(filtroMediana3x3(img), Vizinhanca::Oito);
+    const ArvoreGeradora mst = kruskal(g);
+    const std::vector<std::string> metricas = lerLinhas(op.metricas);
+    VERIFICA_IGUAL(metricas.size(), 1 + op.lambdas.size());
+    for (std::size_t i = 0; i < op.lambdas.size(); ++i) {
+        const std::string parametros = textoParametrosCousty(op, op.lambdas[i]);
+        const Rotulos r = zonasQuasePlanas(mst, op.lambdas[i]);
+        for (const char* tipo : {"regioes", "media", "contornos"}) {
+            VERIFICA(std::filesystem::exists(
+                caminhoSaida(op.saida, "mini", "cousty", false, parametros, tipo)));
+        }
+        const auto media =
+            Imagem::carregar(caminhoSaida(op.saida, "mini", "cousty", false, parametros, "media"));
+        VERIFICA(media && media->dados == corMedia(r, img).dados);
+        if (i + 1 < metricas.size()) {
+            const std::string esperado =
+                "\"" + parametros + "\",8," + std::to_string(numRegioes(mst, op.lambdas[i])) + ",";
+            VERIFICA(metricas[i + 1].find(esperado) != std::string::npos);
+        }
+    }
+    const auto saliencia = Imagem::carregar(caminhoSaida(
+        op.saida, "mini", "cousty", false, textoParametrosHierarquia(op), "saliencia"));
+    VERIFICA(saliencia && saliencia->dados ==
+                              imagemSaliencia(g, mapaSaliencia(g, arvoreDeParticoes(mst))).dados);
+
+    const std::vector<std::string> curva = lerLinhas(op.curva);
+    VERIFICA_IGUAL(curva.size(), std::size_t(257));
+    if (curva.size() == 257) {
+        VERIFICA_IGUAL(curva[1], "\"mini\",\"cor\",8,1,0," + std::to_string(numRegioes(mst, 0)));
+        VERIFICA_IGUAL(curva[256], std::string("\"mini\",\"cor\",8,1,255,1"));
+    }
+
+    // λ repetido: erro antes de qualquer gravação (a mensagem de erro também é descartada).
+    op.lambdas = {40, 40};
+    op.saida = (pasta / "outra").string();
+    std::streambuf* anteriorErro = std::cerr.rdbuf(descarte.rdbuf());
+    const int codigoRepetido = executarCousty(op, img, 1.0, 0.0);
+    std::cerr.rdbuf(anteriorErro);
+    VERIFICA_IGUAL(codigoRepetido, 1);
+    VERIFICA(descarte.str().find("lambda repetido") != std::string::npos);
+    VERIFICA(!std::filesystem::exists(pasta / "outra"));
+    std::filesystem::remove_all(pasta);
 }
 
 void testePropriedadesAleatorias() {
@@ -347,6 +487,7 @@ int main() {
     testeCurvaRegioes();
     testeNomeParametros();
     testeCurvaCsv();
+    testeExecutarCousty();
     testePropriedadesAleatorias();
     return resultadoVerifica();
 }
