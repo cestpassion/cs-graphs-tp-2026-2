@@ -23,13 +23,17 @@ Um ciclo $C$ é contraído num vértice, e cada arco $u \to v$ que entra em $C$ 
 $w(u \to v) - w(e_v)$, o custo de trocar $e_v$ por ele; resolvido o grafo contraído, $C$ é
 expandido sem o $e_v$ do vértice em que entra o arco escolhido. Implementamos a versão direta,
 $O(VE)$, e a de Tarjan~\cite{tarjan1977}, $O(E \log V)$, usada na segmentação, que por isso
-dispensa recortes: em imagens de até $512 \times 512$ pixels com vizinhança~8 (2,4 milhões de
-arcos, contando os de $r^*$), a arborescência leva menos de 1,5~s.
+dispensa recortes: em imagens de até cerca de 260 mil pixels ($512 \times 512$) com
+vizinhança~8, ou 2,4 milhões de arcos contando os de $r^*$, a arborescência leva da ordem
+de 1~s.
 % Tempos de ms_segmentacao (arborescência e rótulos, sem o grafo) medidos na #7 com
-% grafoseg arborescencia nas 6 imagens de dados/imagens, cinza e cor, vizinhança 8,
-% α ∈ {0, 1, 5} e λ ∈ {10, 30, 60}: as quatro maiores (451×300 a 512×512) ficaram entre
-% 0,15 e 1,47 s, as mais lentas com α = 0; as de 96×96, abaixo de 0,05 s. Conferir com
-% resultados/metricas.csv quando a #9 rodar os experimentos.
+% grafoseg arborescencia no contêiner Docker, uma execução por configuração, nas 6 imagens
+% de dados/imagens, cinza e cor, vizinhança 8, α ∈ {0, 1, 5} e λ ∈ {10, 30, 60}: nas quatro
+% maiores (chelsea 451×300, coffee 600×400, astronaut e camera 512×512) ficaram entre 0,15
+% e 1,47 s, as mais lentas com α = 0; nas de 96×96, abaixo de 0,05 s. Repetindo coffee, cor,
+% α = 0, λ = 60, o tempo variou de 0,94 a 1,67 s com a carga da máquina; por isso o texto
+% fala em ordem de grandeza, e não num limite. Conferir com resultados/metricas.csv quando a
+% #9 rodar os experimentos.
 
 Os dois métodos baseados em MST dependem de componentes conexos: com pesos assimétricos, ou se
 \emph{simetriza} o peso ($\max$, $\min$ ou média dos sentidos), ou se troca a MST pela
