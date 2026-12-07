@@ -2,8 +2,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <limits>
-#include <random>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -29,6 +29,52 @@ Imagem emRgb(const Imagem& entrada) {
                 saida.definir(x, y, c, entrada.valor(x, y, entrada.canais == 1 ? 0 : c));
     return saida;
 }
+
+// Função de mistura do splitmix64: entradas próximas dão saídas sem relação aparente.
+std::uint64_t misturar(std::uint64_t x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+
+// Fração em [0, 1) a partir dos 53 bits mais altos.
+double fracao(std::uint64_t x) {
+    return static_cast<double>(x >> 11) / 9007199254740992.0;  // 2^53
+}
+
+std::uint8_t canal8Bits(double v) {
+    return static_cast<std::uint8_t>(std::lround(255 * std::clamp(v, 0.0, 1.0)));
+}
+
+// HSV → RGB, com matiz, saturação e brilho em [0, 1].
+std::array<std::uint8_t, 3> hsvParaRgb(double matiz, double saturacao, double brilho) {
+    const double h = 6 * (matiz - std::floor(matiz));
+    const int setor = static_cast<int>(h) % 6;
+    const double f = h - std::floor(h);
+    const double p = brilho * (1 - saturacao);
+    const double q = brilho * (1 - saturacao * f);
+    const double t = brilho * (1 - saturacao * (1 - f));
+    const double rgb[6][3] = {{brilho, t, p}, {q, brilho, p}, {p, brilho, t},
+                              {p, q, brilho}, {t, p, brilho}, {brilho, p, q}};
+    return {canal8Bits(rgb[setor][0]), canal8Bits(rgb[setor][1]), canal8Bits(rgb[setor][2])};
+}
+
+// Cor de um rótulo, determinística. A matiz avança 1/φ de volta por rótulo (ângulo áureo,
+// ≈ 137,5°): rótulos consecutivos ficam longe no círculo de cores e os n primeiros se
+// espalham por ele. Saturação e brilho vêm de splitmix64 em faixas vivas, para separar
+// também rótulos de matiz parecida. A semente desloca a matiz inicial.
+std::array<std::uint8_t, 3> corDoRotulo(std::uint64_t rotulo, unsigned semente) {
+    const double inversoAureo = 0.6180339887498949;  // 1/φ
+    const double matiz = fracao(misturar(semente)) + static_cast<double>(rotulo) * inversoAureo;
+    const std::uint64_t sorteio = misturar((static_cast<std::uint64_t>(semente) << 32) ^ rotulo);
+    const double saturacao = 0.55 + 0.45 * static_cast<double>(sorteio & 0xFF) / 255;
+    const double brilho = 0.6 + 0.4 * static_cast<double>((sorteio >> 8) & 0xFF) / 255;
+    return hsvParaRgb(matiz, saturacao, brilho);
+}
+
+// Semente fixa das cores de desenharSementes (a mesma de coresAleatorias por padrão).
+constexpr unsigned sementeCoresSementes = 2026;
 }  // namespace
 Rotulos compactarRotulos(const Rotulos& r) {
     std::unordered_map<int, int> novoRotulo;
@@ -49,12 +95,11 @@ int contarRegioes(const Rotulos& r) {
 Imagem coresAleatorias(const Rotulos& r, int largura, int altura, unsigned semente) {
     verificarDimensoes(largura, altura, r.size());
     auto compactos = compactarRotulos(r);
-    int n = contarRegioes(compactos);
-    std::mt19937 gerador(semente);
+    const int n = contarRegioes(compactos);
     std::vector<std::array<std::uint8_t, 3>> cores(n);
-    for (auto& cor : cores)
-        for (auto& c : cor)
-            c = static_cast<std::uint8_t>(gerador() % 256);
+    for (int rotulo = 0; rotulo < n; ++rotulo) {
+        cores[rotulo] = corDoRotulo(static_cast<std::uint64_t>(rotulo), semente);
+    }
     Imagem saida{largura, altura, 3, std::vector<std::uint8_t>(r.size() * 3)};
     for (std::size_t i = 0; i < r.size(); ++i)
         for (int c = 0; c < 3; ++c)
@@ -133,10 +178,8 @@ Imagem desenharSementes(const Imagem& original, const std::vector<Semente>& seme
     for (const auto& s : sementes) {
         if (s.x < 0 || s.x >= saida.largura || s.y < 0 || s.y >= saida.altura)
             throw std::invalid_argument("semente fora da imagem");
-        std::mt19937 gerador(static_cast<unsigned>(s.rotulo));
-        std::array<std::uint8_t, 3> cor{};
-        for (auto& c : cor)
-            c = static_cast<std::uint8_t>(64 + gerador() % 192);
+        const std::array<std::uint8_t, 3> cor =
+            corDoRotulo(static_cast<std::uint64_t>(s.rotulo), sementeCoresSementes);
         for (int y = std::max(0, s.y - 1); y <= std::min(saida.altura - 1, s.y + 1); ++y)
             for (int x = std::max(0, s.x - 1); x <= std::min(saida.largura - 1, s.x + 1); ++x)
                 for (int c = 0; c < 3; ++c)

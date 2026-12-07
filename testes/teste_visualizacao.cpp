@@ -1,6 +1,10 @@
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include "app/Saidas.hpp"
@@ -92,6 +96,46 @@ void testeMapaEmCinza() {
     VERIFICA_IGUAL(cinzaDoPixel(naoFinitos, 1), 0);
 }
 
+std::array<int, 3> corDoPixel(const Imagem& img, int x, int y) {
+    return {img.valor(x, y, 0), img.valor(x, y, 1), img.valor(x, y, 2)};
+}
+
+double distanciaRgb(const std::array<int, 3>& a, const std::array<int, 3>& b) {
+    double soma = 0;
+    for (int c = 0; c < 3; ++c) {
+        soma += static_cast<double>(a[c] - b[c]) * (a[c] - b[c]);
+    }
+    return std::sqrt(soma);
+}
+
+void testeCoresDistintas() {
+    // Rótulos 0..9: cores duas a duas distintas e afastadas em RGB.
+    Rotulos r(10);
+    std::iota(r.begin(), r.end(), 0);
+    const Imagem cores = coresAleatorias(r, 10, 1);
+    VERIFICA_IGUAL(cores.canais, 3);
+    double menor = std::numeric_limits<double>::infinity();
+    for (int i = 0; i < 10; ++i) {
+        for (int j = i + 1; j < 10; ++j) {
+            const double d = distanciaRgb(corDoPixel(cores, i, 0), corDoPixel(cores, j, 0));
+            VERIFICA(d > 0);
+            menor = std::min(menor, d);
+        }
+    }
+    VERIFICA(menor >= 40);
+    // Determinístico para a mesma semente; outra semente muda as cores.
+    VERIFICA(coresAleatorias(r, 10, 1).dados == cores.dados);
+    VERIFICA(coresAleatorias(r, 10, 1, 7).dados != cores.dados);
+
+    // Sementes de rótulos 0, 1 e 4, em quadrados que não se sobrepõem.
+    const Imagem fundo{9, 1, 3, std::vector<std::uint8_t>(27, 0)};
+    const Imagem s = desenharSementes(fundo, {{1, 0, 0}, {4, 0, 1}, {7, 0, 4}});
+    const auto c0 = corDoPixel(s, 1, 0), c1 = corDoPixel(s, 4, 0), c4 = corDoPixel(s, 7, 0);
+    VERIFICA(distanciaRgb(c0, c1) >= 40);
+    VERIFICA(distanciaRgb(c0, c4) >= 40);
+    VERIFICA(distanciaRgb(c1, c4) >= 40);
+}
+
 void testeMedicao() {
     const auto caminho = std::filesystem::path("build") / "teste_metricas.csv";
     std::filesystem::remove(caminho);
@@ -167,6 +211,7 @@ int main() {
     VERIFICA(a.dados == b.dados);
     VERIFICA_IGUAL(a.canais, 3);
     testeMapaEmCinza();
+    testeCoresDistintas();
     auto sementes = desenharSementes(img, {{0, 0, 1}});
     VERIFICA_IGUAL(sementes.canais, 3);
     VERIFICA(sementes.valor(0, 0, 0) != 42 || sementes.valor(0, 0, 1) != 42);

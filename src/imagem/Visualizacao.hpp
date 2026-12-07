@@ -8,7 +8,9 @@
 Rotulos compactarRotulos(const Rotulos& r);
 // Conta rótulos distintos.
 int contarRegioes(const Rotulos& r);
-// Gera cores reproduzíveis para cada região.
+// Uma cor por região, reproduzível para a mesma semente. Os rótulos são compactados e a cor
+// de cada um é gerada por matiz no ângulo áureo e mistura splitmix64, de modo que rótulos
+// pequenos e consecutivos (em geral regiões vizinhas) recebem cores bem distintas.
 Imagem coresAleatorias(const Rotulos& r, int largura, int altura, unsigned semente = 2026);
 // Pinta cada região com a média dos pixels originais.
 Imagem corMedia(const Rotulos& r, const Imagem& original);
@@ -20,5 +22,7 @@ Imagem contornos(const Rotulos& r, const Imagem& original);
 // máximo"); −inf e NaN viram 0. A normalização não estoura mesmo quando máx − mín não é
 // representável em double.
 Imagem mapaEmCinza(const std::vector<double>& valores, int largura, int altura);
-// Desenha um quadrado por semente na imagem.
+// Desenha um quadrado 3x3 por semente sobre a imagem, com uma cor por rótulo (mesmo
+// esquema de coresAleatorias, com semente fixa). Lança std::invalid_argument se uma
+// semente estiver fora da imagem.
 Imagem desenharSementes(const Imagem& original, const std::vector<Semente>& sementes);
