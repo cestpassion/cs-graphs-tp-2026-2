@@ -65,6 +65,21 @@ void acrescentarCsv(const std::string& arquivoCsv, const std::string& cabecalho,
     const auto tamanho = std::filesystem::file_size(caminho, erro);
     const bool escreverCabecalho = erro || tamanho == 0;
 
+    // Num arquivo que já tem linhas, o cabeçalho tem de ser o mesmo, para não misturar colunas
+    // (por exemplo, --curva e --metricas apontando para o mesmo arquivo).
+    if (!escreverCabecalho) {
+        std::ifstream existente(caminho);
+        std::string primeira;
+        std::getline(existente, primeira);
+        if (!primeira.empty() && primeira.back() == '\r') {
+            primeira.pop_back();
+        }
+        if (primeira != cabecalho) {
+            throw std::runtime_error("o CSV " + arquivoCsv + " tem outras colunas: \"" + primeira +
+                                     "\"");
+        }
+    }
+
     std::ofstream arquivo(caminho, std::ios::app);
     if (!arquivo) {
         throw std::runtime_error("nao foi possivel abrir o CSV: " + arquivoCsv);
