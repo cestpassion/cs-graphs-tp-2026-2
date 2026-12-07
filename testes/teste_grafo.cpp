@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <set>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -24,6 +25,27 @@ std::size_t arestasEsperadas(std::size_t l, std::size_t a, Vizinhanca viz) {
 
 GrafoImagem grafoUnitario(int largura, int altura, Vizinhanca viz) {
     return construirGrafo(largura, altura, viz, [](int, int) { return 1.0; });
+}
+
+// Imagem com numBytes bytes nulos, coerentes ou não com largura × altura × canais.
+Imagem imagemZerada(int largura, int altura, int canais, std::size_t numBytes) {
+    Imagem img;
+    img.largura = largura;
+    img.altura = altura;
+    img.canais = canais;
+    img.dados.assign(numBytes, 0);
+    return img;
+}
+
+// Verdadeiro se f lança std::invalid_argument com uma mensagem que contém trecho.
+template <typename Funcao>
+bool lancaInvalido(const Funcao& f, const std::string& trecho) {
+    try {
+        f();
+    } catch (const std::invalid_argument& e) {
+        return std::string(e.what()).find(trecho) != std::string::npos;
+    }
+    return false;
 }
 
 // Grafo simples (West, Def. 1.1.4): sem laços, sem pares repetidos e, aqui, sem
@@ -76,14 +98,6 @@ void testeCasosPequenos() {
     // 1xN e Nx1 são caminhos: a vizinhança 8 não acrescenta diagonais.
     VERIFICA_IGUAL(grafoUnitario(1, 6, Vizinhanca::Oito).arestas.size(), std::size_t{5});
     VERIFICA_IGUAL(grafoUnitario(6, 1, Vizinhanca::Oito).arestas.size(), std::size_t{5});
-
-    bool lancou = false;
-    try {
-        grafoUnitario(-1, 3, Vizinhanca::Quatro);
-    } catch (const std::invalid_argument&) {
-        lancou = true;
-    }
-    VERIFICA(lancou);
 }
 
 void testePesos() {
@@ -122,16 +136,34 @@ void testeGrafoDeImagem() {
     const GrafoImagem gc = construirGrafo(cor, Vizinhanca::Quatro);
     VERIFICA_IGUAL(gc.arestas.size(), std::size_t{1});
     VERIFICA_PERTO(gc.arestas.at(0).peso, 255.0, EPS);
+}
 
-    Imagem invalida = cinza;
-    invalida.canais = 4;
-    bool lancou = false;
-    try {
-        construirGrafo(invalida, Vizinhanca::Quatro);
-    } catch (const std::invalid_argument&) {
-        lancou = true;
+void testeEntradasInvalidas() {
+    // Dimensão negativa, nas duas formas de construir o grafo. Na imagem, a mensagem
+    // aponta as dimensões, e não o tamanho dos dados.
+    VERIFICA(
+        lancaInvalido([] { grafoUnitario(-1, 3, Vizinhanca::Quatro); }, "dimensoes invalidas"));
+    VERIFICA(lancaInvalido([] { grafoUnitario(3, -1, Vizinhanca::Oito); }, "dimensoes invalidas"));
+    const Imagem negativa = imagemZerada(-2, 2, 1, 0);
+    VERIFICA(lancaInvalido([&] { construirGrafo(negativa, Vizinhanca::Quatro); },
+                           "dimensoes invalidas"));
+
+    // Número de canais diferente de 1 e 3.
+    const Imagem rgba = imagemZerada(2, 2, 4, 16);
+    VERIFICA(lancaInvalido([&] { construirGrafo(rgba, Vizinhanca::Quatro); }, "1 ou 3 canais"));
+
+    // Dados com um byte a menos que largura × altura × canais.
+    const Imagem incompleta = imagemZerada(2, 2, 3, 11);
+    VERIFICA(lancaInvalido([&] { construirGrafo(incompleta, Vizinhanca::Quatro); },
+                           "dados da imagem nao conferem"));
+
+    // Vizinhança fora de {4, 8}, obtida por static_cast, nas duas formas.
+    const Imagem valida = imagemZerada(2, 2, 1, 4);
+    for (int valor : {0, 6}) {
+        const Vizinhanca viz = static_cast<Vizinhanca>(valor);
+        VERIFICA(lancaInvalido([&] { grafoUnitario(2, 2, viz); }, "vizinhanca invalida"));
+        VERIFICA(lancaInvalido([&] { construirGrafo(valida, viz); }, "vizinhanca invalida"));
     }
-    VERIFICA(lancou);
 }
 
 void testeListaAdjacencia() {
@@ -174,6 +206,7 @@ int main() {
     testeCasosPequenos();
     testePesos();
     testeGrafoDeImagem();
+    testeEntradasInvalidas();
     testeListaAdjacencia();
     return resultadoVerifica();
 }
