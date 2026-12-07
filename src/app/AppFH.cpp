@@ -39,7 +39,14 @@ std::string textoParametrosFH(const Opcoes& op, int canais) {
 
 int executarFH(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao) {
     const std::string nome = std::filesystem::path(op.imagem).stem().string();
-    const std::string parametros = textoParametrosFH(op, img.canais);
+    // k ou sigma que o nome das saídas não representa são recusados antes de segmentar.
+    std::string parametros;
+    try {
+        parametros = textoParametrosFH(op, img.canais);
+    } catch (const std::exception& e) {
+        std::cerr << "Erro nos parametros da fh: " << e.what() << "\n";
+        return 1;
+    }
     const bool cinza = op.modo == "cinza";
 
     ParametrosFH p;

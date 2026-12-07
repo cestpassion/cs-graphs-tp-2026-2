@@ -8,9 +8,10 @@
 
 // Parâmetros de um corte λ no nome das saídas, com os termos separados por "-" (ver
 // caminhoSaida): "lambda<λ>-v<4|8>", seguido de "-mediana" com --mediana; por exemplo,
-// "lambda40-v8" e "lambda2.5-v4-mediana". λ é escrito por textoNumero, sem notação científica
-// (1e6 → "1000000"). A vizinhança sempre aparece, para que as saídas de v4 e v8 não se
-// sobrescrevam.
+// "lambda40-v8" e "lambda2.5-v4-mediana". λ é escrito por numeroNoNome, sem notação científica
+// (1e6 → "1000000"), e a função lança std::invalid_argument se λ tiver mais de 6 casas decimais
+// ou passar de 20 caracteres (0.9999999 viraria "lambda1", o nome de λ = 1). A vizinhança sempre
+// aparece, para que as saídas de v4 e v8 não se sobrescrevam.
 std::string textoParametrosCousty(const Opcoes& op, double lambda);
 
 // Parâmetros do mapa de saliência, que vem da hierarquia inteira e não depende de λ:
@@ -18,11 +19,9 @@ std::string textoParametrosCousty(const Opcoes& op, double lambda);
 std::string textoParametrosHierarquia(const Opcoes& op);
 
 // textoParametrosCousty(op, λ) para cada λ de op.lambdas, na mesma ordem. Lança
-// std::invalid_argument se dois λ tiverem o mesmo nome (repetidos ou com diferença abaixo de
-// 1e-6, que textoNumero não distingue), o que faria um corte sobrescrever as figuras de outro,
-// ou se o nome do arquivo passar de 255 bytes, o limite dos sistemas de arquivos comuns (por
-// exemplo, λ = 1e300, que tem 301 algarismos). executarCousty chama esta função antes de
-// qualquer cálculo.
+// std::invalid_argument se algum λ não couber no nome (ver textoParametrosCousty) ou se houver
+// λ repetidos, o que faria um corte sobrescrever as figuras de outro. executarCousty chama esta
+// função antes de qualquer cálculo.
 std::vector<std::string> parametrosDosLambdas(const Opcoes& op);
 
 // λ da curva regiões × λ (--curva): os inteiros de 0 a 255. Os pesos estão em [0, 255] nos dois

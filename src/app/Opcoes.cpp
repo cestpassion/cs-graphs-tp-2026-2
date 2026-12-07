@@ -296,8 +296,14 @@ std::optional<Opcoes> interpretarOpcoes(int argc, const char* const argv[], std:
             throw std::runtime_error("Utilize --sementes ou --grade, nao ambos");
         }
 
-        if (informouSementes && !arquivoExiste(op.sementes)) {
-            throw std::runtime_error("Arquivo de sementes inexistente: " + op.sementes);
+        if (informouSementes) {
+            std::error_code erroSementes;
+            if (!std::filesystem::exists(op.sementes, erroSementes)) {
+                throw std::runtime_error("Arquivo de sementes inexistente: " + op.sementes);
+            }
+            if (!arquivoExiste(op.sementes)) {
+                throw std::runtime_error("Sementes nao sao um arquivo: " + op.sementes);
+            }
         }
 
         return op;

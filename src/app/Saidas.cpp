@@ -1,6 +1,7 @@
 #include "app/Saidas.hpp"
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -10,10 +11,10 @@
 #include <system_error>
 
 namespace {
-// Parâmetros e tipo formam o nome do arquivo e não podem criar pastas nem ambiguidade.
 // Maior texto aceito para um número no nome das saídas.
 constexpr std::size_t maxCaracteresNumero = 20;
 
+// Parâmetros e tipo formam o nome do arquivo e não podem criar pastas nem ambiguidade.
 void validarTermo(const std::string& valor, const std::string& nome) {
     if (valor.empty() || valor.find_first_of("_/\\") != std::string::npos) {
         throw std::invalid_argument(nome + " invalido no nome de saida: \"" + valor +
@@ -41,9 +42,18 @@ std::string textoNumero(double valor) {
 std::string numeroNoNome(const std::string& parametro, double valor) {
     const std::string texto = textoNumero(valor);
     if (texto.size() > maxCaracteresNumero || std::stod(texto) != valor) {
-        std::ostringstream lido;
-        lido << valor;
-        throw std::invalid_argument(parametro + " " + lido.str() +
+        // Menor precisão que reproduz o valor, para a mensagem mostrar o número digitado.
+        std::string lido;
+        for (int precisao = 1; precisao <= 17; ++precisao) {
+            std::ostringstream fluxo;
+            fluxo.imbue(std::locale::classic());
+            fluxo << std::setprecision(precisao) << valor;
+            lido = fluxo.str();
+            if (std::strtod(lido.c_str(), nullptr) == valor) {
+                break;
+            }
+        }
+        throw std::invalid_argument(parametro + " " + lido +
                                     " nao cabe no nome das saidas (use no maximo 6 casas "
                                     "decimais e 20 caracteres)");
     }
