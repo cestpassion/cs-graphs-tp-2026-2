@@ -23,15 +23,22 @@ struct GrafoImagem {
     int numVertices() const { return largura * altura; }
 };
 
+// Vértice do pixel (x, y): os pixels são numerados linha a linha, a partir de 0.
 inline int indice(int x, int y, int largura) { return y * largura + x; }
 
 double pesoCinza(std::uint8_t p, std::uint8_t q);             // |p − q|
 double pesoCor(const std::uint8_t* p, const std::uint8_t* q);  // ‖p − q‖₂ / √3
 
-// Escolhe pesoCinza (1 canal) ou pesoCor (3 canais)
+// Grafo da imagem com a vizinhança viz: usa pesoCinza (1 canal) ou pesoCor (3 canais).
+// Lança std::invalid_argument, nesta ordem, se a largura ou a altura for negativa, se viz
+// não for Quatro nem Oito, se img.canais não for 1 nem 3 ou se img.dados.size() diferir
+// de largura × altura × canais.
 GrafoImagem construirGrafo(const Imagem& img, Vizinhanca viz);
 
-// Peso fornecido por quem chama (testes e F&H canal a canal)
+// Grafo de uma grade largura × altura com o peso fornecido por quem chama (testes e F&H
+// canal a canal): a aresta {a, b} recebe peso(a, b), com os vértices dados por indice().
+// Lança std::invalid_argument se a largura ou a altura for negativa ou se viz não for
+// Quatro nem Oito.
 GrafoImagem construirGrafo(int largura, int altura, Vizinhanca viz,
                            const std::function<double(int, int)>& peso);
 
