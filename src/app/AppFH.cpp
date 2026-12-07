@@ -1,6 +1,7 @@
 #include "app/AppFH.hpp"
 
 #include <chrono>
+#include <exception>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
@@ -102,7 +103,13 @@ int executarFH(const Opcoes& op, const Imagem& img, double msLeitura) {
         m.msGrafo = t.msGrafo;
         m.msSegmentacao = t.msSegmentacao;
         m.msSaida = msSaida;
-        registrarMedicao(op.metricas, m);
+        try {
+            registrarMedicao(op.metricas, m);
+        } catch (const std::exception& e) {
+            std::cerr << "Erro ao registrar as metricas em " << op.metricas << ": " << e.what()
+                      << "\n";
+            return 1;
+        }
     }
     return 0;
 }

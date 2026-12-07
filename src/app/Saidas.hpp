@@ -15,10 +15,15 @@ std::string textoNumero(double valor);
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
                          const std::string& metodo, bool cinza, const std::string& parametros,
                          const std::string& tipo);
+// Uma linha do CSV de métricas; os tempos são em milissegundos.
 struct Medicao {
     std::string imagem, metodo, modo, parametros;
     int largura, altura, vizinhanca, regioes;
     double msLeitura, msPreproc, msGrafo, msSegmentacao, msSaida;
 };
-// Acrescenta medição ao CSV e cria o cabeçalho quando necessário.
+
+// Acrescenta m como uma linha ao CSV, criando as pastas e o cabeçalho quando necessário.
+// Os tempos são gravados com 3 casas decimais fixas, sem notação científica. Lança
+// std::runtime_error se o arquivo não puder ser aberto ou gravado (por exemplo, disco
+// cheio). Não deve ser chamada por vários processos ao mesmo tempo no mesmo arquivo.
 void registrarMedicao(const std::string& arquivoCsv, const Medicao& m);

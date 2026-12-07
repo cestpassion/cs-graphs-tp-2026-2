@@ -1,7 +1,8 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
-#include <sstream>
+#include <stdexcept>
+#include <string>
 #include "app/Saidas.hpp"
 #include "imagem/Filtros.hpp"
 #include "imagem/Visualizacao.hpp"
@@ -14,6 +15,16 @@ bool lancaInvalido(F f) {
     try {
         f();
     } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
+}
+
+template <typename F>
+bool lancaErro(F f) {
+    try {
+        f();
+    } catch (const std::runtime_error&) {
         return true;
     }
     return false;
@@ -45,6 +56,49 @@ void testeCaminhoSaida() {
         VERIFICA(
             lancaInvalido([&] { caminhoSaida("resultados", "flor", "fh", false, "k300", ruim); }));
     }
+}
+
+void testeMedicao() {
+    const auto caminho = std::filesystem::path("build") / "teste_metricas.csv";
+    std::filesystem::remove(caminho);
+    Medicao med{"a,b", "fh", "cor", "k300", 3, 3, 8, 2, 1, 2, 3, 4, 5};
+    registrarMedicao(caminho.string(), med);
+    registrarMedicao(caminho.string(), med);
+    // Tempos muito pequenos ou grandes continuam em notação fixa.
+    med.msLeitura = 1e-7;
+    med.msSegmentacao = 12345678.9;
+    registrarMedicao(caminho.string(), med);
+    std::ifstream arquivo(caminho);
+    std::string cabecalho, linha, linha2, linha3;
+    std::getline(arquivo, cabecalho);
+    std::getline(arquivo, linha);
+    std::getline(arquivo, linha2);
+    std::getline(arquivo, linha3);
+    VERIFICA_IGUAL(cabecalho, std::string("imagem,largura,altura,metodo,modo,parametros,"
+                                          "vizinhanca,regioes,ms_leitura,ms_preproc,ms_grafo,"
+                                          "ms_segmentacao,ms_saida"));
+    VERIFICA_IGUAL(
+        linha,
+        std::string("\"a,b\",3,3,\"fh\",\"cor\",\"k300\",8,2,1.000,2.000,3.000,4.000,5.000"));
+    VERIFICA(linha == linha2);
+    VERIFICA_IGUAL(
+        linha3,
+        std::string(
+            "\"a,b\",3,3,\"fh\",\"cor\",\"k300\",8,2,0.000,2.000,3.000,12345678.900,5.000"));
+    arquivo.close();
+    std::filesystem::remove(caminho);
+
+    // Falha de abertura: o caminho é uma pasta.
+    const auto pasta = std::filesystem::path("build") / "teste_metricas_pasta";
+    std::filesystem::create_directories(pasta);
+    VERIFICA(lancaErro([&] { registrarMedicao(pasta.string(), med); }));
+    std::filesystem::remove(pasta);
+#ifdef __linux__
+    // Falha de escrita: /dev/full abre, mas toda gravação falha por falta de espaço.
+    if (std::filesystem::exists("/dev/full")) {
+        VERIFICA(lancaErro([&] { registrarMedicao("/dev/full", med); }));
+    }
+#endif
 }
 
 }  // namespace
@@ -89,20 +143,6 @@ int main() {
     VERIFICA(sementes.valor(0, 0, 0) != 42 || sementes.valor(0, 0, 1) != 42);
     VERIFICA(caminhoSaida("resultados", "img", "fh", true, "k300", "media") !=
              caminhoSaida("resultados", "img", "fh", false, "k300", "media"));
-    const auto caminho = std::filesystem::path("build") / "teste_metricas.csv";
-    std::filesystem::remove(caminho);
-    Medicao med{"a,b", "fh", "cor", "k300", 3, 3, 8, 2, 1, 2, 3, 4, 5};
-    registrarMedicao(caminho.string(), med);
-    registrarMedicao(caminho.string(), med);
-    std::ifstream arquivo(caminho);
-    std::string cabecalho, linha, linha2;
-    std::getline(arquivo, cabecalho);
-    std::getline(arquivo, linha);
-    std::getline(arquivo, linha2);
-    VERIFICA(cabecalho.find("ms_segmentacao") != std::string::npos);
-    VERIFICA(linha.find("\"a,b\"") == 0);
-    VERIFICA(linha == linha2);
-    arquivo.close();
-    std::filesystem::remove(caminho);
+    testeMedicao();
     return resultadoVerifica();
 }
