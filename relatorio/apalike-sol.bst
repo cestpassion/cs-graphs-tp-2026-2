@@ -1,3 +1,7 @@
+% Alterado para o relatório em português: "e" no lugar de "and" entre os dois últimos autores,
+% sem vírgula antes dele, na lista de referências e nas citações (format.names e
+% format.lab.names).
+%
 % BibTeX `apalike' bibliography style (version 0.99a, 8-Dec-10), adapted from
 % the `alpha' style, version 0.99a; for BibTeX version 0.99a.
 %
@@ -227,13 +231,9 @@ FUNCTION {format.names}
       nameptr #1 >
         { namesleft #1 >
             { ", " * t * }
-            { numnames #2 >
-                { "," * }
-                'skip$
-              if$
-              t "others" =
+            { t "others" =
                 { " {\em et~al}." * }
-                { " and " * t * }
+                { " e " * t * }
               if$
             }
           if$
@@ -864,7 +864,7 @@ FUNCTION {format.lab.names}
         'skip$
         { s #2 "{ff }{vv }{ll}{ jj}" format.name$ "others" =
             { " {\em et~al}." * }
-            { " and " * s #2 "{vv~}{ll}" format.name$ * }
+            { " e " * s #2 "{vv~}{ll}" format.name$ * }
           if$
         }
       if$
