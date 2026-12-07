@@ -2,6 +2,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <limits>
@@ -15,6 +16,7 @@
 #include "app/Opcoes.hpp"
 #include "app/Saidas.hpp"
 #include "grafo/GrafoImagem.hpp"
+#include "imagem/Imagem.hpp"
 #include "segmentacao/IFT.hpp"
 #include "verifica.hpp"
 
@@ -326,6 +328,71 @@ void testeTextoParametrosIFT() {
                    std::string("resultados/flor/ift/cinza/flor-objeto-fundo-v8-fsum_custo.png"));
 }
 
+// No modo cinza, media, contornos e sementes são desenhadas sobre a imagem em cinza (como na
+// F&H), e não sobre a original colorida; todas as saídas têm 3 canais.
+void testeSaidasDoModoCinza() {
+    const std::string pasta = "build/tmp_teste_ift_saidas";
+    std::filesystem::remove_all(pasta);
+    // Metade esquerda avermelhada e metade direita azulada.
+    Imagem cor{40, 20, 3, std::vector<std::uint8_t>(40 * 20 * 3)};
+    for (int y = 0; y < cor.altura; ++y) {
+        for (int x = 0; x < cor.largura; ++x) {
+            const bool esquerda = x < cor.largura / 2;
+            cor.definir(x, y, 0, esquerda ? 200 : 30);
+            cor.definir(x, y, 1, 30);
+            cor.definir(x, y, 2, esquerda ? 30 : 200);
+        }
+    }
+    const Imagem cinza = cor.emCinza();
+
+    Opcoes op;
+    op.metodo = "ift";
+    op.imagem = "dados/imagens/duas.png";
+    op.modo = "cinza";
+    op.saida = pasta;
+    op.gradeY = 1;
+    op.gradeX = 2;
+    VERIFICA_IGUAL(executarIFT(op, cinza, 0.0, 0.0), 0);
+
+    for (const char* tipo : {"regioes", "media", "contornos", "custo", "sementes"}) {
+        const auto saida =
+            Imagem::carregar(caminhoSaida(pasta, "duas", "ift", true, "grade1x2-v8-fmax", tipo));
+        VERIFICA(saida.has_value());
+        if (!saida) {
+            continue;
+        }
+        VERIFICA_IGUAL(saida->canais, 3);
+        VERIFICA_IGUAL(saida->largura, cinza.largura);
+        VERIFICA_IGUAL(saida->altura, cinza.altura);
+    }
+
+    // Cada metade é uma região constante: a média é o próprio cinza do pixel.
+    const auto media =
+        Imagem::carregar(caminhoSaida(pasta, "duas", "ift", true, "grade1x2-v8-fmax", "media"));
+    if (media) {
+        for (int y = 0; y < cinza.altura; ++y) {
+            for (int x = 0; x < cinza.largura; ++x) {
+                for (int c = 0; c < 3; ++c) {
+                    VERIFICA_IGUAL(static_cast<int>(media->valor(x, y, c)),
+                                   static_cast<int>(cinza.valor(x, y, 0)));
+                }
+            }
+        }
+    }
+    // Longe das sementes, a imagem de sementes mostra o cinza, não a cor original.
+    const auto sementes =
+        Imagem::carregar(caminhoSaida(pasta, "duas", "ift", true, "grade1x2-v8-fmax", "sementes"));
+    if (sementes) {
+        for (const auto& [x, y] : {std::pair<int, int>{0, 0}, {39, 19}, {0, 19}, {39, 0}}) {
+            for (int c = 0; c < 3; ++c) {
+                VERIFICA_IGUAL(static_cast<int>(sementes->valor(x, y, c)),
+                               static_cast<int>(cinza.valor(x, y, 0)));
+            }
+        }
+    }
+    std::filesystem::remove_all(pasta);
+}
+
 }  // namespace
 
 int main() {
@@ -338,5 +405,6 @@ int main() {
     testeLeituraCsv();
     testeSementesEmGrade();
     testeTextoParametrosIFT();
+    testeSaidasDoModoCinza();
     return resultadoVerifica();
 }

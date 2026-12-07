@@ -17,5 +17,8 @@ std::string textoParametrosIFT(const Opcoes& op);
 // img (já no modo pedido) e grava as saídas regioes, media, contornos, custo e sementes; com
 // --metricas, acrescenta a medição. msLeitura é o tempo de leitura do arquivo e msConversao
 // o da conversão para cinza (0 no modo cor), ambos medidos pelo main; msConversao entra em
-// ms_preproc. Devolve o código de saída do programa.
+// ms_preproc. Como na F&H, as visualizações usam img sem filtros: no modo cinza, media,
+// contornos e sementes são desenhadas sobre a imagem em cinza. O mapa de custo vem de
+// mapaEmCinza (sementes em preto, custo máximo em branco e +inf, pixel inalcançável, também
+// em branco). Devolve o código de saída do programa.
 int executarIFT(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao);
