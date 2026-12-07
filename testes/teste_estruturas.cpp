@@ -304,8 +304,10 @@ void testeKruskalImagemConstante() {
     }
 }
 
-// Critério de aceite da issue: MST de 800x600 com vizinhança 8 em menos de 2 s.
+// Critério de aceite da issue: MST de 800x600 com vizinhança 8 em menos de 2 s. O tempo
+// medido e o limite saem no log do make testes (e do CI), para acompanhar a folga.
 void testeKruskalDesempenho() {
+    const std::chrono::milliseconds limite(2000);
     std::mt19937 sorteio(777);
     const GrafoImagem g = construirGrafo(800, 600, Vizinhanca::Oito, [&sorteio](int, int) {
         return static_cast<double>(sorteio() % 256);
@@ -313,13 +315,13 @@ void testeKruskalDesempenho() {
 
     const auto inicio = std::chrono::steady_clock::now();
     const ArvoreGeradora arvore = kruskal(g);
-    const auto fim = std::chrono::steady_clock::now();
-    const double segundos = std::chrono::duration<double>(fim - inicio).count();
+    const auto duracao = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - inicio);
 
-    std::cout << "Kruskal 800x600, vizinhanca 8 (" << g.arestas.size() << " arestas): " << segundos
-              << " s\n";
+    std::cout << "Desempenho do Kruskal (800x600, vizinhanca 8, " << g.arestas.size()
+              << " arestas): " << duracao.count() << " ms (limite: " << limite.count() << " ms)\n";
     VERIFICA_IGUAL(static_cast<int>(arvore.arestas.size()), 800 * 600 - 1);
-    VERIFICA(segundos < 2.0);
+    VERIFICA(duracao < limite);
 }
 
 }  // namespace
