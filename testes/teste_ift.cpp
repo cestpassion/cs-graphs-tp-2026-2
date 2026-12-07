@@ -6,7 +6,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <limits>
+#include <random>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -17,7 +19,9 @@
 #include "app/Opcoes.hpp"
 #include "app/Saidas.hpp"
 #include "grafo/GrafoImagem.hpp"
+#include "grafo/Kruskal.hpp"
 #include "imagem/Imagem.hpp"
+#include "imagem/Visualizacao.hpp"
 #include "segmentacao/IFT.hpp"
 #include "verifica.hpp"
 
@@ -445,6 +449,306 @@ void testeSaidasDoModoCinza() {
     std::filesystem::remove_all(pasta);
 }
 
+// Raiz da árvore de t na floresta: segue P até um pixel sem predecessor.
+int raizDe(const FlorestaOtima& floresta, int t) {
+    while (floresta.predecessor[t] != -1) {
+        t = floresta.predecessor[t];
+    }
+    return t;
+}
+
+// Vários pixels-semente com o mesmo rótulo (1 = objeto nas pontas, 2 = fundo no meio): cada
+// semente é raiz da sua árvore, e as árvores de mesmo rótulo formam uma só região.
+void testeSementesDistintasComMesmoRotulo() {
+    const std::vector<int> intensidades = {0, 0, 0, 255, 255, 255, 0, 0, 0};
+    const GrafoImagem grafo = construirGrafo(9, 1, Vizinhanca::Quatro, [&](int a, int b) {
+        return std::abs(intensidades[a] - intensidades[b]);
+    });
+    const FlorestaOtima floresta =
+        ift(listaAdjacencia(grafo), 9, {{0, 0, 1}, {8, 0, 1}, {4, 0, 2}});
+
+    VERIFICA((floresta.rotulo == Rotulos{1, 1, 1, 2, 2, 2, 1, 1, 1}));
+    VERIFICA((floresta.predecessor == std::vector<int>{-1, 0, 1, 4, -1, 4, 7, 8, -1}));
+    VERIFICA_IGUAL(raizDe(floresta, 2), 0);
+    VERIFICA_IGUAL(raizDe(floresta, 6), 8);
+    VERIFICA_IGUAL(floresta.rotulo[2], floresta.rotulo[6]);
+    VERIFICA_IGUAL(contarRegioes(floresta.rotulo), 2);
+    for (double custo : floresta.custo) {
+        VERIFICA_IGUAL(custo, 0.0);
+    }
+}
+
+// Platô (todos os pesos 0): todo pixel tem custo 0 a partir das duas sementes, e quem decide
+// é o desempate FIFO da fila. As sementes avançam alternadamente, um pixel por vez, e o
+// pixel equidistante fica com a semente inserida primeiro.
+void testeDesempateFifoNoPlato() {
+    const ListaAdjacencia adj = criarCaminho(std::vector<double>(6, 0.0));
+
+    const FlorestaOtima esquerdaPrimeiro = ift(adj, 7, {{0, 0, 1}, {6, 0, 2}});
+    VERIFICA((esquerdaPrimeiro.rotulo == Rotulos{1, 1, 1, 1, 2, 2, 2}));
+    VERIFICA((esquerdaPrimeiro.predecessor == std::vector<int>{-1, 0, 1, 2, 5, 6, -1}));
+
+    const FlorestaOtima direitaPrimeiro = ift(adj, 7, {{6, 0, 2}, {0, 0, 1}});
+    VERIFICA((direitaPrimeiro.rotulo == Rotulos{1, 1, 1, 2, 2, 2, 2}));
+    VERIFICA((direitaPrimeiro.predecessor == std::vector<int>{-1, 0, 1, 4, 5, 6, -1}));
+
+    for (std::size_t t = 0; t < adj.size(); ++t) {
+        VERIFICA_IGUAL(esquerdaPrimeiro.custo[t], 0.0);
+        VERIFICA_IGUAL(direitaPrimeiro.custo[t], 0.0);
+    }
+}
+
+// Floresta geradora mínima enraizada nas sementes (ligação com a #11). Uma raiz virtual
+// r = n liga-se a cada semente por uma aresta de peso 0, posta antes das arestas do grafo;
+// como o Kruskal (#3) desempata pela ordem original, essas arestas entram primeiro, e
+// nenhuma outra une duas árvores que já contêm sementes. Sem r, sobra uma árvore por
+// semente. Para cada pixel, devolve o maior peso no caminho até a raiz (o gargalo; +inf se
+// o pixel não se liga a nenhuma semente) e o rótulo da semente da sua árvore (-1 se não há).
+struct FlorestaGeradoraEnraizada {
+    std::vector<double> gargalo;
+    Rotulos rotulo;
+};
+
+FlorestaGeradoraEnraizada florestaGeradoraEnraizada(const GrafoImagem& g,
+                                                    const std::vector<Semente>& sementes) {
+    const int n = g.numVertices();
+    GrafoImagem aumentado;
+    aumentado.largura = n + 1;
+    aumentado.altura = 1;
+    std::vector<int> rotuloDaSemente(n + 1, -1);
+    for (const Semente& s : sementes) {
+        const int pixel = indice(s.x, s.y, g.largura);
+        aumentado.arestas.push_back({n, pixel, 0.0});
+        rotuloDaSemente[pixel] = s.rotulo;
+    }
+    aumentado.arestas.insert(aumentado.arestas.end(), g.arestas.begin(), g.arestas.end());
+    const ArvoreGeradora arvore = kruskal(aumentado);
+
+    std::vector<std::vector<Vizinho>> vizinhos(n + 1);
+    for (const Aresta& e : arvore.arestas) {
+        vizinhos[e.a].push_back({e.b, e.peso});
+        vizinhos[e.b].push_back({e.a, e.peso});
+    }
+    const double infinito = std::numeric_limits<double>::infinity();
+    std::vector<double> gargalo(n + 1, infinito);
+    Rotulos rotulo(n + 1, -1);
+    std::vector<bool> visto(n + 1, false);
+    std::vector<int> pilha = {n};
+    gargalo[n] = 0.0;
+    visto[n] = true;
+    while (!pilha.empty()) {
+        const int v = pilha.back();
+        pilha.pop_back();
+        for (const Vizinho& u : vizinhos[v]) {
+            if (!visto[u.vertice]) {
+                visto[u.vertice] = true;
+                gargalo[u.vertice] = std::max(gargalo[v], u.peso);
+                rotulo[u.vertice] = v == n ? rotuloDaSemente[u.vertice] : rotulo[v];
+                pilha.push_back(u.vertice);
+            }
+        }
+    }
+    gargalo.pop_back();
+    rotulo.pop_back();
+    return {gargalo, rotulo};
+}
+
+struct ContagemMst {
+    int configuracoes = 0;
+    long long pixels = 0;
+    long long rotulosDiferentes = 0;
+};
+
+// Compara a IFT (f_max) com a floresta geradora mínima enraizada num grafo: o custo é o
+// gargalo em TODO pixel, e um rótulo só pode diferir se o pixel empata, isto é, se as
+// sementes do rótulo da floresta geradora também o alcançam com o mesmo custo C_IFT(t).
+void compararComFlorestaGeradora(const GrafoImagem& g, const std::vector<Semente>& sementes,
+                                 ContagemMst& contagem) {
+    const ListaAdjacencia adj = listaAdjacencia(g);
+    const FlorestaOtima floresta = ift(adj, g.largura, sementes);
+    const FlorestaGeradoraEnraizada mst = florestaGeradoraEnraizada(g, sementes);
+    ++contagem.configuracoes;
+    for (int t = 0; t < g.numVertices(); ++t) {
+        ++contagem.pixels;
+        VERIFICA_IGUAL(floresta.custo[t], mst.gargalo[t]);
+        if (floresta.rotulo[t] == mst.rotulo[t]) {
+            continue;
+        }
+        ++contagem.rotulosDiferentes;
+        std::vector<Semente> doRotuloDaMst;
+        for (const Semente& s : sementes) {
+            if (s.rotulo == mst.rotulo[t]) {
+                doRotuloDaMst.push_back(s);
+            }
+        }
+        VERIFICA(!doRotuloDaMst.empty());
+        if (!doRotuloDaMst.empty()) {
+            VERIFICA_IGUAL(ift(adj, g.largura, doRotuloDaMst).custo[t], floresta.custo[t]);
+        }
+    }
+}
+
+// Sementes em posições distintas, com rótulos sorteados em 1..numRotulos (vários pixels
+// podem ter o mesmo rótulo).
+std::vector<Semente> sementesAleatorias(int largura, int altura, int quantidade, int numRotulos,
+                                        std::mt19937& gerador) {
+    std::vector<int> pixels(static_cast<std::size_t>(largura) * altura);
+    for (std::size_t i = 0; i < pixels.size(); ++i) {
+        pixels[i] = static_cast<int>(i);
+    }
+    std::shuffle(pixels.begin(), pixels.end(), gerador);
+    std::vector<Semente> sementes;
+    for (int i = 0; i < quantidade && i < static_cast<int>(pixels.size()); ++i) {
+        const int rotulo = 1 + static_cast<int>(gerador() % static_cast<unsigned>(numRotulos));
+        sementes.push_back({pixels[i] % largura, pixels[i] / largura, rotulo});
+    }
+    return sementes;
+}
+
+void testeLigacaoComFlorestaGeradoraMinima() {
+    std::mt19937 gerador(2026);
+    ContagemMst contagem;
+
+    // Imagens pequenas aleatórias, em cinza e em cor, vizinhança 4 e 8. Valores em 0..3
+    // provocam muitos empates de peso; em 0..255, poucos.
+    for (int i = 0; i < 400; ++i) {
+        const int largura = 1 + static_cast<int>(gerador() % 8);
+        const int altura = 1 + static_cast<int>(gerador() % 6);
+        const int canais = gerador() % 2 == 0 ? 1 : 3;
+        const int valores = i % 2 == 0 ? 4 : 256;
+        Imagem img{largura, altura, canais,
+                   std::vector<std::uint8_t>(static_cast<std::size_t>(largura) * altura * canais)};
+        for (auto& v : img.dados) {
+            v = static_cast<std::uint8_t>(gerador() % static_cast<unsigned>(valores));
+        }
+        const Vizinhanca viz = gerador() % 2 == 0 ? Vizinhanca::Quatro : Vizinhanca::Oito;
+        const int quantidade = 1 + static_cast<int>(gerador() % 5);
+        compararComFlorestaGeradora(construirGrafo(img, viz),
+                                    sementesAleatorias(largura, altura, quantidade, 3, gerador),
+                                    contagem);
+    }
+
+    // Grafos aleatórios quaisquer (largura n, altura 1), às vezes desconexos: o pixel que
+    // nenhuma semente alcança tem custo +inf e rótulo -1 nas duas florestas.
+    for (int i = 0; i < 400; ++i) {
+        const int n = 2 + static_cast<int>(gerador() % 9);
+        GrafoImagem g;
+        g.largura = n;
+        g.altura = 1;
+        for (int a = 0; a < n; ++a) {
+            for (int b = a + 1; b < n; ++b) {
+                if (gerador() % 10 < 3) {
+                    g.arestas.push_back({a, b, static_cast<double>(gerador() % 6)});
+                }
+            }
+        }
+        const int quantidade = 1 + static_cast<int>(gerador() % 4);
+        compararComFlorestaGeradora(g, sementesAleatorias(n, 1, quantidade, 2, gerador), contagem);
+    }
+
+    std::cout << "Ligacao com a MST: " << contagem.configuracoes << " configuracoes, "
+              << contagem.pixels << " pixels, " << contagem.rotulosDiferentes
+              << " rotulos diferentes (todos em empates de custo)\n";
+}
+
+// A IFT usa só os arcos (s, t) de adj[s]; com uma lista não simétrica (grafo direcionado),
+// o custo é o minimax sobre os caminhos orientados. O artigo define a relação de adjacência
+// como irreflexiva e não exige simetria (Seção 3).
+void testeGrafoDirecionado() {
+    // Arcos só para a direita, 0 → 1 → 2 → 3: com a semente em 1, o pixel 0 é inalcançável.
+    ListaAdjacencia adj(4);
+    adj[0].push_back({1, 3.0});
+    adj[1].push_back({2, 1.0});
+    adj[2].push_back({3, 2.0});
+    const FlorestaOtima floresta = ift(adj, 4, {{1, 0, 7}});
+    VERIFICA(std::isinf(floresta.custo[0]));
+    VERIFICA_IGUAL(floresta.custo[1], 0.0);
+    VERIFICA_IGUAL(floresta.custo[2], 1.0);
+    VERIFICA_IGUAL(floresta.custo[3], 2.0);
+    VERIFICA((floresta.rotulo == Rotulos{-1, 7, 7, 7}));
+    VERIFICA((floresta.predecessor == std::vector<int>{-1, -1, 1, 2}));
+
+    // Grafos direcionados aleatórios contra o minimax por força bruta.
+    std::mt19937 gerador(7);
+    for (int i = 0; i < 200; ++i) {
+        const int n = 2 + static_cast<int>(gerador() % 6);
+        ListaAdjacencia arcos(n);
+        for (int s = 0; s < n; ++s) {
+            for (int t = 0; t < n; ++t) {
+                if (s != t && gerador() % 10 < 4) {
+                    arcos[s].push_back({t, static_cast<double>(gerador() % 10)});
+                }
+            }
+        }
+        const std::vector<Semente> sementes =
+            sementesAleatorias(n, 1, 1 + static_cast<int>(gerador() % 2), 2, gerador);
+        const FlorestaOtima resultado = ift(arcos, n, sementes);
+        const std::vector<double> referencia = custosMinimaxReferencia(arcos, n, sementes);
+        for (int t = 0; t < n; ++t) {
+            VERIFICA_IGUAL(resultado.custo[t], referencia[t]);
+        }
+    }
+}
+
+// --custo max e --custo soma gravam em arquivos diferentes: a segunda execução não
+// sobrescreve a primeira, e os mapas de custo das duas funções diferem.
+void testeSaidasSeparadasPorFuncaoDeCusto() {
+    const std::string pasta = "build/tmp_teste_ift_custos";
+    std::filesystem::remove_all(pasta);
+    // Degradê horizontal: f_sum acumula os passos, f_max fica no maior deles.
+    Imagem img{30, 10, 1, std::vector<std::uint8_t>(300)};
+    for (int y = 0; y < img.altura; ++y) {
+        for (int x = 0; x < img.largura; ++x) {
+            img.definir(x, y, 0, static_cast<std::uint8_t>(8 * x));
+        }
+    }
+    Opcoes op;
+    op.metodo = "ift";
+    op.imagem = "dados/imagens/degrade.png";
+    op.modo = "cinza";
+    op.saida = pasta;
+    op.gradeY = 1;
+    op.gradeX = 1;
+
+    const auto lerArquivo = [](const std::string& caminho) {
+        std::ifstream arquivo(caminho, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(arquivo), {});
+    };
+    const std::string custoMax =
+        caminhoSaida(pasta, "degrade", "ift", true, "grade1x1-v8-fmax", "custo");
+    const std::string custoSoma =
+        caminhoSaida(pasta, "degrade", "ift", true, "grade1x1-v8-fsum", "custo");
+
+    op.custoIFT = "max";
+    VERIFICA_IGUAL(executarIFT(op, img, 0.0, 0.0), 0);
+    const std::string bytesMax = lerArquivo(custoMax);
+    VERIFICA(!bytesMax.empty());
+
+    op.custoIFT = "soma";
+    VERIFICA_IGUAL(executarIFT(op, img, 0.0, 0.0), 0);
+    VERIFICA(custoMax != custoSoma);
+    VERIFICA_IGUAL(lerArquivo(custoMax), bytesMax);  // a execução com soma não sobrescreveu
+    for (const char* tipo : {"regioes", "media", "contornos", "custo", "sementes"}) {
+        VERIFICA(std::filesystem::exists(
+            caminhoSaida(pasta, "degrade", "ift", true, "grade1x1-v8-fmax", tipo)));
+        VERIFICA(std::filesystem::exists(
+            caminhoSaida(pasta, "degrade", "ift", true, "grade1x1-v8-fsum", tipo)));
+    }
+
+    // Com uma semente no centro, f_max cresce até o passo 8 e para; f_sum continua crescendo.
+    const auto mapaMax = Imagem::carregar(custoMax);
+    const auto mapaSoma = Imagem::carregar(custoSoma);
+    VERIFICA(mapaMax.has_value() && mapaSoma.has_value());
+    if (mapaMax && mapaSoma) {
+        VERIFICA(mapaMax->dados != mapaSoma->dados);
+        VERIFICA_IGUAL(static_cast<int>(mapaMax->valor(0, 5, 0)), 255);
+        VERIFICA_IGUAL(static_cast<int>(mapaMax->valor(10, 5, 0)), 255);
+        VERIFICA_IGUAL(static_cast<int>(mapaSoma->valor(0, 5, 0)), 255);
+        VERIFICA(mapaSoma->valor(10, 5, 0) < 255);
+    }
+    std::filesystem::remove_all(pasta);
+}
+
 }  // namespace
 
 int main() {
@@ -459,5 +763,10 @@ int main() {
     testeSementesEmGrade();
     testeTextoParametrosIFT();
     testeSaidasDoModoCinza();
+    testeSementesDistintasComMesmoRotulo();
+    testeDesempateFifoNoPlato();
+    testeLigacaoComFlorestaGeradoraMinima();
+    testeGrafoDirecionado();
+    testeSaidasSeparadasPorFuncaoDeCusto();
     return resultadoVerifica();
 }
