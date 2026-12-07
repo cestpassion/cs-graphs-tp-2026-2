@@ -822,6 +822,38 @@ void testeSaidasSeparadasPorFuncaoDeCusto() {
     std::filesystem::remove_all(pasta);
 }
 
+// Com --mediana, o filtro entra só no grafo: as visualizações usam a imagem recebida. Numa
+// imagem constante com um pixel de ruído impulsivo e uma única semente, a média da região é
+// a da imagem original (o ruído puxa para cima), e não a da filtrada (toda igual a 100).
+void testeVisualizacoesSemMediana() {
+    const std::string pasta = "build/tmp_teste_ift_mediana";
+    std::filesystem::remove_all(pasta);
+    Imagem img{9, 9, 1, std::vector<std::uint8_t>(81, 100)};
+    img.definir(4, 4, 0, 255);
+
+    Opcoes op;
+    op.metodo = "ift";
+    op.imagem = "dados/imagens/ruido.png";
+    op.modo = "cinza";
+    op.saida = pasta;
+    op.mediana = true;
+    op.gradeY = 1;
+    op.gradeX = 1;
+    VERIFICA_IGUAL(executarIFT(op, img, 0.0, 0.0), 0);
+
+    const auto media = Imagem::carregar(
+        caminhoSaida(pasta, "ruido", "ift", true, "grade1x1-v8-fmax-mediana", "media"));
+    VERIFICA(media.has_value());
+    if (media) {
+        // (80 · 100 + 255) / 81 ≈ 101,9: acima de 100 em todos os pixels e canais.
+        for (int y = 0; y < img.altura; ++y)
+            for (int x = 0; x < img.largura; ++x)
+                for (int c = 0; c < 3; ++c)
+                    VERIFICA(media->valor(x, y, c) > 100);
+    }
+    std::filesystem::remove_all(pasta);
+}
+
 }  // namespace
 
 int main() {
@@ -841,5 +873,6 @@ int main() {
     testeLigacaoComFlorestaGeradoraMinima();
     testeGrafoDirecionado();
     testeSaidasSeparadasPorFuncaoDeCusto();
+    testeVisualizacoesSemMediana();
     return resultadoVerifica();
 }

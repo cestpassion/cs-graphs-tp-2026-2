@@ -180,6 +180,20 @@ void testeMarcadoresDasSementes() {
     // Fora do marcador a imagem não muda.
     VERIFICA(corDoPixel(s, 107, 200) == cinza);
     VERIFICA(corDoPixel(s, 0, 0) == cinza);
+
+    // Marcadores sobrepostos: sementes vizinhas de rótulos diferentes. O disco de uma cobre o
+    // pixel da outra, mas cada pixel-semente fica com a cor do próprio rótulo.
+    const auto corSozinha = [&](int x, int y, int rotulo) {
+        return corDoPixel(desenharSementes(fundo, {{x, y, rotulo}}), x, y);
+    };
+    const Imagem vizinhas = desenharSementes(fundo, {{300, 300, 1}, {301, 300, 2}});
+    VERIFICA(corSozinha(300, 300, 1) != corSozinha(301, 300, 2));
+    VERIFICA(corDoPixel(vizinhas, 300, 300) == corSozinha(300, 300, 1));
+    VERIFICA(corDoPixel(vizinhas, 301, 300) == corSozinha(301, 300, 2));
+    // A ordem das sementes no vetor não muda a cor dos pixels-semente.
+    const Imagem invertidas = desenharSementes(fundo, {{301, 300, 2}, {300, 300, 1}});
+    VERIFICA(corDoPixel(invertidas, 300, 300) == corSozinha(300, 300, 1));
+    VERIFICA(corDoPixel(invertidas, 301, 300) == corSozinha(301, 300, 2));
 }
 
 void testeMedicao() {
