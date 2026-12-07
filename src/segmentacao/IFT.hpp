@@ -9,8 +9,10 @@
 #include "segmentacao/Semente.hpp"
 
 // Image Foresting Transform (Falcão, Stolfi e Lotufo, IEEE TPAMI 2004) com sementes
-// rotuladas. O caminho trivial ⟨s⟩ custa 0 se s é semente e +inf nos demais pixels (Seção
-// 3.2 do artigo), e estender um caminho π até o vizinho t custa
+// rotuladas. O caminho trivial ⟨t⟩ custa +inf fora das sementes (restrição f^S, Seção 3.2 do
+// artigo) e 0 nas sementes (escolha do projeto: com pesos >= 0, toda semente é raiz e fica com
+// o seu rótulo, a imposição de marcadores da Seção 6.2). Estender um caminho π até o vizinho t
+// custa
 //   Maximo (f_max, Eq. 2): max(f(π), w(s, t))  — o padrão, a IFT do trabalho;
 //   Soma   (f_sum, Eq. 1): f(π) + w(s, t)      — Dijkstra clássico, só para comparação.
 enum class FuncaoCustoIFT { Maximo, Soma };

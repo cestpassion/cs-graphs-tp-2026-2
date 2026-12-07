@@ -131,7 +131,7 @@ Opções comuns:
 
 Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/cousty/cor/lambda40-v8_contornos.png` ou `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra.
 
-Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), por exemplo `resultados/flor/ift/cinza/flor-v8-fmax_custo.png` ou `resultados/flor/ift/cor/grade3x3-v8-fsum_regioes.png`.
+Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), seguidas de `-mediana` quando há o filtro, por exemplo `resultados/flor/ift/cinza/flor-v8-fmax_custo.png`, `resultados/flor/ift/cor/grade3x3-v8-fsum_regioes.png` ou `resultados/flor/ift/cinza/flor-v8-fmax-mediana_contornos.png`. Dois CSVs com o mesmo nome (ou que só diferem em `_` × `-`) geram o mesmo `<parâmetros>`, e a segunda execução sobrescreve a primeira; o nome é conferido antes do cálculo.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |
