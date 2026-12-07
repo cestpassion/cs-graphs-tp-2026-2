@@ -35,8 +35,9 @@ CURVA="$RES/curva_cousty.csv"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-rm -rf "$RES"
+# Apaga tudo, menos o README.md, que scripts/figuras.py regenera a partir dos resultados.
 mkdir -p "$RES"
+find "$RES" -mindepth 1 -maxdepth 1 ! -name README.md -exec rm -rf {} +
 
 # Executa um método, grava as figuras em resultados/ e acrescenta a linha de métricas.
 # A saída do programa fica em $TMP/ultima.txt.
@@ -141,5 +142,6 @@ if [ "$faltando" -ne 0 ]; then
     exit 1
 fi
 
-echo "Resultados em $RES/: $(($(wc -l < "$METRICAS") - 1)) execuções em $METRICAS," \
-    "curva em $CURVA"
+echo "Resultados em $RES/: $(($(wc -l < "$METRICAS") - 1)) linhas em $METRICAS" \
+    "(uma por execução; no cousty, uma por λ), curva em $CURVA"
+echo "Para atualizar $RES/README.md e relatorio/figuras/: python3 scripts/figuras.py"

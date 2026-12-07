@@ -154,7 +154,9 @@ A pasta `resultados/` e o arquivo `resultados/metricas.csv` são produzidos **so
 
 ### Experimentos
 
-`make experimentos` compila o programa e roda `scripts/experimentos.sh`, que apaga e regenera `resultados/` a partir de `dados/` em menos de um minuto. O script grava as figuras de cada execução, `resultados/metricas.csv`, com uma linha por execução, e `resultados/curva_cousty.csv`, com as regiões × λ do Cousty para λ = 0..255. No Windows, ele precisa do `bash` do Git no `PATH`. Os parâmetros ficam fixos no início do script, sempre em cinza e em cor e com vizinhança 8:
+O que cada arquivo de `resultados/` contém, a galeria das segmentações, as tabelas por método e as principais observações estão em [`resultados/README.md`](resultados/README.md).
+
+`make experimentos` compila o programa e roda `scripts/experimentos.sh`, que apaga e regenera `resultados/` a partir de `dados/` em menos de um minuto, preservando só o `resultados/README.md`. O script grava as figuras de cada execução, `resultados/metricas.csv`, com uma linha por execução (no `cousty`, uma por λ), e `resultados/curva_cousty.csv`, com as regiões × λ do Cousty para λ = 0..255. No Windows, ele precisa do `bash` do Git no `PATH`. Os parâmetros ficam fixos no início do script, sempre em cinza e em cor e com vizinhança 8:
 
 | Método          | Parâmetros                                                                                     |
 | --------------- | ---------------------------------------------------------------------------------------------- |
@@ -171,7 +173,7 @@ Há também três execuções extras para comentar no relatório:
 
 O script termina com erro se faltar saída em `cinza/` ou `cor/` de algum método ou se duas execuções tiverem o mesmo nome.
 
-Depois, `python3 scripts/figuras.py` (requer Pillow) prepara o material do relatório em `relatorio/figuras/`, sem rodar nenhum método:
+Depois, `python3 scripts/figuras.py` (requer Pillow) regenera `resultados/README.md`, com todos os números calculados dos resultados, e prepara o material do relatório em `relatorio/figuras/`, sem rodar nenhum método:
 
 - os painéis usados, já reduzidos;
 - a curva regiões × λ para o pgfplots;
