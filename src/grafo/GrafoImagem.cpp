@@ -21,15 +21,21 @@ std::size_t numArestas(int largura, int altura, Vizinhanca viz) {
     return total;
 }
 
-// Cada pixel liga-se só aos vizinhos à direita e abaixo (e, na vizinhança 8, às duas
-// diagonais de baixo). Assim cada par {a, b} é gerado uma única vez, sem laços, e
-// nenhum vizinho sai da imagem. O template evita o custo de std::function por aresta.
-template <typename Peso>
-GrafoImagem gerarArestas(int largura, int altura, Vizinhanca viz, const Peso& peso) {
+// Primeira validação dos dois construirGrafo: com dimensão negativa o tamanho esperado
+// dos dados não faz sentido, e a mensagem de erro apontaria a causa errada.
+void validarDimensoes(int largura, int altura) {
     if (largura < 0 || altura < 0) {
         throw std::invalid_argument("dimensoes invalidas: " + std::to_string(largura) + "x" +
                                     std::to_string(altura));
     }
+}
+
+// Cada pixel liga-se só aos vizinhos à direita e abaixo (e, na vizinhança 8, às duas
+// diagonais de baixo). Assim cada par {a, b} é gerado uma única vez, sem laços, e
+// nenhum vizinho sai da imagem. O template evita o custo de std::function por aresta.
+// Pressupõe entradas já validadas por quem chama.
+template <typename Peso>
+GrafoImagem gerarArestas(int largura, int altura, Vizinhanca viz, const Peso& peso) {
     GrafoImagem g;
     g.largura = largura;
     g.altura = altura;
@@ -79,17 +85,19 @@ double pesoCor(const std::uint8_t* p, const std::uint8_t* q) {
 
 GrafoImagem construirGrafo(int largura, int altura, Vizinhanca viz,
                            const std::function<double(int, int)>& peso) {
+    validarDimensoes(largura, altura);
     return gerarArestas(largura, altura, viz, peso);
 }
 
 GrafoImagem construirGrafo(const Imagem& img, Vizinhanca viz) {
+    validarDimensoes(img.largura, img.altura);
     if (img.canais != 1 && img.canais != 3) {
         throw std::invalid_argument("imagem deve ter 1 ou 3 canais, recebeu " +
                                     std::to_string(img.canais));
     }
     const std::size_t esperado =
         static_cast<std::size_t>(img.largura) * img.altura * img.canais;
-    if (img.largura < 0 || img.altura < 0 || img.dados.size() != esperado) {
+    if (img.dados.size() != esperado) {
         throw std::invalid_argument("dados da imagem nao conferem com largura x altura x canais");
     }
 
