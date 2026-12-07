@@ -40,7 +40,7 @@ A avaliação considera qualidade do código (20%), qualidade do texto (30%) e c
 - tamanho mínimo de região;
 - imagens coloridas segmentadas canal a canal, com interseção dos resultados.
 
-**Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ (o artigo usa "menos que λ"; com pesos inteiros, o corte λ do programa é o nível λ + 1 do artigo). Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida no **mapa de saliência**, que atribui a cada aresta o menor λ em que suas extremidades passam a pertencer à mesma região.
+**Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ (o artigo usa "menos que λ"; com pesos inteiros, o corte λ do programa é o nível λ + 1 do artigo). Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida, sem perda, no **mapa de saliência**, que atribui a cada aresta o menor λ em que suas extremidades passam a pertencer à mesma região (na convenção do programa; na Eq. 6 do artigo é esse mínimo − 1, com o mesmo valor).
 
 **Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
 
@@ -140,7 +140,7 @@ Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<
 | `custo`     | Mapa de custos (IFT)                             |
 | `sementes`  | Sementes desenhadas sobre a imagem (IFT)         |
 
-O `cousty` grava, para cada λ, `lambda<λ>-v<4|8>[-mediana]_<tipo>.png` e, uma vez por execução, o mapa de saliência `hierarquia-v<4|8>[-mediana]_saliencia.png`, que representa a hierarquia inteira.
+O `cousty` grava, para cada λ, `lambda<λ>-v<4|8>[-mediana]_<tipo>.png` e, uma vez por execução, `hierarquia-v<4|8>[-mediana]_saliencia.png`, uma visualização do mapa de saliência em que cada pixel recebe a maior saliência das suas arestas (o mapa, nas arestas, determina a hierarquia; a figura pode perder informação).
 
 O CSV de `--metricas` tem as colunas `imagem,largura,altura,metodo,modo,parametros,vizinhanca,regioes,ms_leitura,ms_preproc,ms_grafo,ms_segmentacao,ms_saida`, com os tempos em milissegundos. No `cousty`, cada λ gera uma linha: `ms_leitura`, `ms_preproc` (conversão para cinza e mediana) e `ms_grafo` se repetem, porque são feitos uma vez; `ms_segmentacao` é o tempo da MST mais o do corte daquele λ, isto é, o tempo para obter aquela partição a partir do grafo, comparável ao da F&H; `ms_saida` é o das três figuras daquele λ. A árvore de partições, o mapa de saliência e a curva não entram no CSV; o tempo da MST, o de cada corte e o da saliência aparecem na saída padrão.
 

@@ -64,6 +64,12 @@ std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t
 // Visualização do mapa de saliência em 3 canais iguais (RGB, como as demais saídas): cada pixel
 // recebe a maior saliência s das suas arestas, e o valor finito s vira 255 · √(s / máx), com
 // máx = maior saliência finita; +inf vira 255 (branco), como em mapaEmCinza.
+// - É só uma visualização: quem determina a hierarquia (Teorema 1 do artigo) é o mapa nas
+//   ARESTAS, e o máximo por pixel perde informação. Numa linha de 4 pixels, as saliências
+//   (5, 0, 5) e (5, 5, 5) dão a mesma figura, mas o corte λ = 0 tem 3 regiões na primeira e 4
+//   na segunda. A representação fiel do artigo, na vizinhança 4, usa um complexo cúbico (grade
+//   de Khalimsky, Fig. 5(e, f)): cada pixel é um quadrado de valor 0, cada aresta é o lado
+//   comum de dois quadrados, com a saliência, e cada canto recebe o maior valor dos seus lados.
 // - A escala começa em 0, e não no menor valor como em mapaEmCinza, porque a saliência 0 tem
 //   significado: o pixel está no interior de uma zona plana (todas as suas arestas ligam pixels
 //   já unidos em λ = 0) e fica preto.

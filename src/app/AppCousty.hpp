@@ -58,6 +58,6 @@ void registrarCurva(const std::string& arquivoCsv, const std::string& imagem, co
 //   em todas as linhas; o custo de cada corte adicional é ms_segmentacao menos o tempo da MST,
 //   impresso na saída padrão;
 // - ms_saida: geração e gravação das três figuras daquele λ.
-// A árvore de partições, o mapa de saliência e a curva representam a hierarquia inteira, e não
-// uma partição: não entram no CSV, e o tempo da árvore e da saliência sai na saída padrão.
+// A árvore de partições, o mapa de saliência e a curva são da hierarquia inteira, e não de uma
+// partição: não entram no CSV, e o tempo da árvore e da saliência sai na saída padrão.
 int executarCousty(const Opcoes& op, const Imagem& img, double msLeitura, double msConversao);
