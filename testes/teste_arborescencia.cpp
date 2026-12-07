@@ -6,12 +6,18 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <iostream>
 #include <limits>
 #include <random>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
+#include "app/AppArborescencia.hpp"
+#include "app/Opcoes.hpp"
+#include "app/Saidas.hpp"
 #include "grafo/GrafoDirecionado.hpp"
 #include "grafo/GrafoImagem.hpp"
 #include "grafo/Kruskal.hpp"
@@ -603,6 +609,61 @@ void testeEntradasInvalidas() {
         [&] { construirGrafoDirecionado(incompleta, Vizinhanca::Oito, 1); }));
 }
 
+// Nome das saídas do app
+
+void testeNomeParametros() {
+    // Padrões: lambda 30, alfa 1 e vizinhança 8.
+    Opcoes op;
+    VERIFICA_IGUAL(textoParametrosArborescencia(op), std::string("lambda30-alfa1-v8"));
+    op.lambda = 12.5;
+    op.alfa = 0;
+    op.vizinhanca = 4;
+    op.mediana = true;
+    VERIFICA_IGUAL(textoParametrosArborescencia(op), std::string("lambda12.5-alfa0-v4-mediana"));
+    // Sem notação científica, e a versão simétrica (alfa0) não colide com a assimétrica.
+    op.lambda = 1e7;
+    op.alfa = 0.25;
+    op.vizinhanca = 8;
+    op.mediana = false;
+    VERIFICA_IGUAL(textoParametrosArborescencia(op), std::string("lambda10000000-alfa0.25-v8"));
+    VERIFICA_IGUAL(caminhoSaida("resultados", "camera", "arborescencia", true,
+                                textoParametrosArborescencia(op), "contornos"),
+                   std::string("resultados/camera/arborescencia/cinza/"
+                               "lambda10000000-alfa0.25-v8_contornos.png"));
+    // Um valor não finito (que interpretarOpcoes já rejeita) não vira nome de arquivo.
+    op.alfa = INFINITO;
+    VERIFICA(lancaArgumentoInvalido([&] { textoParametrosArborescencia(op); }));
+}
+
+// Chamado sem passar por interpretarOpcoes, o app recusa lambda e alfa inválidos com
+// código 1 e uma mensagem no stderr, antes de gravar qualquer saída.
+void testeAppRecusaParametrosInvalidos() {
+    const std::filesystem::path pasta =
+        std::filesystem::temp_directory_path() / "grafoseg-teste-arborescencia";
+    std::filesystem::remove_all(pasta);
+    const Imagem img = imagemAleatoria(4, 3, 3, 7);
+
+    Opcoes base;
+    base.metodo = "arborescencia";
+    base.imagem = "aleatoria.png";
+    base.saida = pasta.string();
+    const struct {
+        double lambda, alfa;
+    } casos[] = {{-1, 1}, {std::nan(""), 1}, {INFINITO, 1}, {30, -0.5}, {30, INFINITO}};
+    for (const auto& caso : casos) {
+        Opcoes op = base;
+        op.lambda = caso.lambda;
+        op.alfa = caso.alfa;
+        std::ostringstream erros;
+        std::streambuf* anterior = std::cerr.rdbuf(erros.rdbuf());
+        const int codigo = executarArborescencia(op, img, 0, 0);
+        std::cerr.rdbuf(anterior);
+        VERIFICA_IGUAL(codigo, 1);
+        VERIFICA(erros.str().find("Erro") != std::string::npos);
+    }
+    VERIFICA(!std::filesystem::exists(pasta));
+}
+
 // Desempenho
 
 Imagem imagemPlana(int largura, int altura) {
@@ -687,6 +748,8 @@ int main() {
     testeAssimetriaSeparaOVale();
     testeLambdaExtremos();
     testeEntradasInvalidas();
+    testeNomeParametros();
+    testeAppRecusaParametrosInvalidos();
     testeDesempenho();
     return resultadoVerifica();
 }
