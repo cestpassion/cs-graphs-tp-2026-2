@@ -7,7 +7,51 @@
 #include "imagem/Visualizacao.hpp"
 #include "verifica.hpp"
 
+namespace {
+
+template <typename F>
+bool lancaInvalido(F f) {
+    try {
+        f();
+    } catch (const std::invalid_argument&) {
+        return true;
+    }
+    return false;
+}
+
+void testeTextoNumero() {
+    VERIFICA_IGUAL(textoNumero(300), std::string("300"));
+    VERIFICA_IGUAL(textoNumero(0.8), std::string("0.8"));
+    VERIFICA_IGUAL(textoNumero(1e9), std::string("1000000000"));
+    VERIFICA_IGUAL(textoNumero(2.5), std::string("2.5"));
+    VERIFICA_IGUAL(textoNumero(0), std::string("0"));
+    VERIFICA_IGUAL(textoNumero(-0.0), std::string("0"));
+    VERIFICA_IGUAL(textoNumero(0.1 + 0.2), std::string("0.3"));
+    VERIFICA_IGUAL(textoNumero(1.0 / 3), std::string("0.333333"));
+    VERIFICA(lancaInvalido([] { textoNumero(std::numeric_limits<double>::infinity()); }));
+    VERIFICA(lancaInvalido([] { textoNumero(std::numeric_limits<double>::quiet_NaN()); }));
+}
+
+void testeCaminhoSaida() {
+    VERIFICA_IGUAL(
+        caminhoSaida("resultados", "flor", "fh", false, "k300-min20-s0.8-canais-v8", "regioes"),
+        std::string("resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png"));
+    VERIFICA_IGUAL(
+        caminhoSaida("resultados", "formas_ruido", "cousty", true, "lambda40-v8", "contornos"),
+        std::string("resultados/formas_ruido/cousty/cinza/lambda40-v8_contornos.png"));
+    for (const char* ruim : {"", "k300_min20", "k300/min20", "k300\\min20"}) {
+        VERIFICA(lancaInvalido(
+            [&] { caminhoSaida("resultados", "flor", "fh", false, ruim, "regioes"); }));
+        VERIFICA(
+            lancaInvalido([&] { caminhoSaida("resultados", "flor", "fh", false, "k300", ruim); }));
+    }
+}
+
+}  // namespace
+
 int main() {
+    testeTextoNumero();
+    testeCaminhoSaida();
     Imagem img{3, 3, 1, std::vector<std::uint8_t>(9, 42)};
     VERIFICA(suavizacaoGaussiana(img, 0).dados == img.dados);
     VERIFICA(suavizacaoGaussiana(img, 0.8).dados == img.dados);

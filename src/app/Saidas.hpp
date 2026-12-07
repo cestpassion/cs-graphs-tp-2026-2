@@ -1,7 +1,17 @@
 #pragma once
 #include <string>
 
-// Monta o caminho de um PNG de saída a partir dos seus identificadores.
+// Número em texto para os nomes de saída: locale clássico (ponto decimal), sem notação
+// científica, com no máximo 6 casas decimais e sem zeros à direita nem ponto final. Por
+// exemplo, 300 → "300", 0.8 → "0.8", 2.5 → "2.5" e 1e9 → "1000000000". Todos os métodos
+// usam esta função para escrever os seus parâmetros. Lança std::invalid_argument se o valor
+// não for finito.
+std::string textoNumero(double valor);
+
+// Monta o caminho <pasta>/<imagem>/<metodo>/<cinza|cor>/<parametros>_<tipo>.png. Dentro de
+// parametros os termos são separados por "-" (ex.: "k300-min20-s0.8-canais-v8"), porque o
+// "_" separa os parâmetros do tipo. Lança std::invalid_argument se parametros ou tipo
+// forem vazios ou contiverem "_", "/" ou "\".
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
                          const std::string& metodo, bool cinza, const std::string& parametros,
                          const std::string& tipo);

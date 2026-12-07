@@ -1,8 +1,10 @@
 #include "app/Saidas.hpp"
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <locale>
+#include <sstream>
 #include <stdexcept>
 
 namespace {
@@ -15,10 +17,37 @@ std::string campoCsv(const std::string& valor) {
     }
     return texto + '\"';
 }
+
+// Parâmetros e tipo formam o nome do arquivo e não podem criar pastas nem ambiguidade.
+void validarTermo(const std::string& valor, const std::string& nome) {
+    if (valor.empty() || valor.find_first_of("_/\\") != std::string::npos) {
+        throw std::invalid_argument(nome + " invalido no nome de saida: \"" + valor +
+                                    "\" (nao pode ser vazio nem conter '_', '/' ou '\\')");
+    }
+}
 }  // namespace
+
+std::string textoNumero(double valor) {
+    if (!std::isfinite(valor)) {
+        throw std::invalid_argument("numero nao finito no nome de saida");
+    }
+    std::ostringstream fluxo;
+    fluxo.imbue(std::locale::classic());
+    fluxo << std::fixed << std::setprecision(6) << valor;
+    std::string texto = fluxo.str();
+    // std::fixed sempre escreve o ponto e 6 casas: tira os zeros finais e o ponto que sobrar.
+    texto.erase(texto.find_last_not_of('0') + 1);
+    if (texto.back() == '.') {
+        texto.pop_back();
+    }
+    return texto == "-0" ? "0" : texto;
+}
+
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
                          const std::string& metodo, bool cinza, const std::string& parametros,
                          const std::string& tipo) {
+    validarTermo(parametros, "parametros");
+    validarTermo(tipo, "tipo");
     return (std::filesystem::path(pasta) / imagem / metodo / (cinza ? "cinza" : "cor") /
             (parametros + "_" + tipo + ".png"))
         .generic_string();
