@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <numeric>
@@ -207,14 +208,16 @@ Imagem imagemSaliencia(const GrafoImagem& g, const std::vector<double>& salienci
     Imagem img;
     img.largura = g.largura;
     img.altura = g.altura;
-    img.canais = 1;
-    img.dados.resize(n);
+    img.canais = 3;
+    img.dados.resize(static_cast<std::size_t>(n) * 3);
     for (int p = 0; p < n; ++p) {
         double v = 255.0;  // +inf (regiões desconexas) vira branco
         if (std::isfinite(porPixel[p])) {
-            v = maximoFinito > 0.0 ? 255.0 * porPixel[p] / maximoFinito : 0.0;
+            // Realce pela raiz quadrada (ver Cousty.hpp): monotônico, 0 → 0 e máx → 255.
+            v = maximoFinito > 0.0 ? 255.0 * std::sqrt(porPixel[p] / maximoFinito) : 0.0;
         }
-        img.dados[p] = static_cast<std::uint8_t>(std::lround(v));
+        std::fill_n(img.dados.begin() + static_cast<std::ptrdiff_t>(p) * 3, 3,
+                    static_cast<std::uint8_t>(std::lround(v)));
     }
     return img;
 }

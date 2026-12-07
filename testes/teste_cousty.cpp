@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <queue>
 #include <random>
@@ -75,11 +76,24 @@ void testeExemploAMao() {
 
     VERIFICA(mapaSaliencia(g, t) == (std::vector<double>{1, 5}));
 
+    // Cada pixel recebe a maior saliência das suas arestas, em 3 canais iguais, e s vira
+    // 255 · √(s / 5): o pixel 0 tem 255 · √(1/5) ≈ 114, e os pixels 1 e 2 têm 255.
     const Imagem img = imagemSaliencia(g, mapaSaliencia(g, t));
-    VERIFICA_IGUAL(img.canais, 1);
-    VERIFICA_IGUAL(int(img.dados[0]), 51);  // 255 · 1/5
-    VERIFICA_IGUAL(int(img.dados[1]), 255);
-    VERIFICA_IGUAL(int(img.dados[2]), 255);
+    VERIFICA_IGUAL(img.canais, 3);
+    VERIFICA(img.dados == (std::vector<std::uint8_t>{114, 114, 114, 255, 255, 255, 255, 255, 255}));
+}
+
+void testeImagemSalienciaExtremos() {
+    // Saliência toda 0 (imagem constante): figura toda preta, sem divisão por 0.
+    const GrafoImagem plano{3, 1, {Aresta{0, 1, 0.0}, Aresta{1, 2, 0.0}}};
+    VERIFICA(imagemSaliencia(plano, {0.0, 0.0}).dados == std::vector<std::uint8_t>(9, 0));
+
+    // +inf vira branco e não entra no máximo: o pixel 0 (saliência 1) recebe 255 · √(1/4).
+    const double inf = std::numeric_limits<double>::infinity();
+    const GrafoImagem g{4, 1, {Aresta{0, 1, 1.0}, Aresta{1, 2, 4.0}, Aresta{2, 3, 9.0}}};
+    const Imagem img = imagemSaliencia(g, {1.0, 4.0, inf});
+    VERIFICA(img.dados == (std::vector<std::uint8_t>{128, 128, 128, 255, 255, 255, 255, 255, 255,
+                                                     255, 255, 255}));
 }
 
 void testeSalienciaMenorQueOPeso() {
@@ -220,6 +234,7 @@ void testePropriedadesAleatorias() {
 
 int main() {
     testeExemploAMao();
+    testeImagemSalienciaExtremos();
     testeSalienciaMenorQueOPeso();
     testeImagemUnitaria();
     testeTamanhosInvalidos();

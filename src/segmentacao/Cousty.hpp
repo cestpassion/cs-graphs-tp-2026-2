@@ -56,7 +56,16 @@ int numRegioes(const ArvoreGeradora& mst, double lambda);
 // a árvore de partições de um grafo com g.numVertices() pixels.
 std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t);
 
-// Visualização (1 canal): cada pixel recebe a maior saliência das suas arestas,
-// normalizada para [0, 255] pela maior saliência finita. Lança std::invalid_argument se
-// saliencia.size() != g.arestas.size().
+// Visualização do mapa de saliência em 3 canais iguais (RGB, como as demais saídas): cada pixel
+// recebe a maior saliência s das suas arestas, e o valor finito s vira 255 · √(s / máx), com
+// máx = maior saliência finita; +inf vira 255 (branco), como em mapaEmCinza.
+// - A escala começa em 0, e não no menor valor como em mapaEmCinza, porque a saliência 0 tem
+//   significado: o pixel está no interior de uma zona plana (todas as suas arestas ligam pixels
+//   já unidos em λ = 0) e fica preto.
+// - A raiz quadrada é só um realce da figura: é crescente, então preserva a ordem das
+//   saliências (e a hierarquia que a figura mostra), com 0 → 0 e máx → 255. Na escala linear a
+//   figura ficava quase toda preta: alguns pixels isolados de saliência alta definem o máximo,
+//   e em coffee, camera e astronaut de 77% a 91% dos pixels ficavam abaixo de 32; com a raiz,
+//   os contornos dos objetos ficam visíveis.
+// Lança std::invalid_argument se saliencia.size() != g.arestas.size().
 Imagem imagemSaliencia(const GrafoImagem& g, const std::vector<double>& saliencia);
