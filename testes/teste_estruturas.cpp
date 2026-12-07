@@ -60,21 +60,22 @@ void testeConjuntosDisjuntosUniaoPorTamanho() {
     VERIFICA_IGUAL(conjuntos.tamanho(4), 5);
 }
 
-// Com união por tamanho, a árvore só ganha um nível quando se unem dois conjuntos de mesmo
-// tamanho, então a profundidade nunca passa de log2(n): não há como formar uma cadeia longa
+// Com união por tamanho, um elemento só desce um nível quando o seu conjunto entra embaixo de
+// outro pelo menos do mesmo tamanho, isto é, quando o tamanho do seu conjunto pelo menos dobra;
+// por isso a profundidade nunca passa de log2(n): não há como formar uma cadeia longa
 // (unir(i, i + 1) em sequência, por exemplo, pendura tudo direto na raiz). O pior caso é a
-// árvore binomial, montada aqui unindo blocos vizinhos de mesmo tamanho, nível a nível
-// (1 + 1, 2 + 2, 4 + 4, ...), até sobrar um conjunto com 2^20 elementos e 20 níveis.
+// árvore binomial, montada aqui unindo blocos vizinhos de mesmo tamanho, rodada a rodada
+// (1 + 1, 2 + 2, 4 + 4, ...), até sobrar um conjunto com 2^20 elementos e profundidade 20.
 void testeConjuntosDisjuntosArvoreMaisFunda() {
-    const int niveis = 20;
-    const int n = 1 << niveis;
+    const int profundidade = 20;
+    const int n = 1 << profundidade;
     ConjuntosDisjuntos conjuntos(n);
 
     for (int tamanhoBloco = 1; tamanhoBloco < n; tamanhoBloco *= 2) {
         for (int inicio = 0; inicio < n; inicio += 2 * tamanhoBloco) {
             conjuntos.unir(inicio, inicio + tamanhoBloco);
         }
-        // Cada nível une os blocos dois a dois: o número de conjuntos cai pela metade.
+        // Cada rodada une os blocos dois a dois: o número de conjuntos cai pela metade.
         VERIFICA_IGUAL(conjuntos.numConjuntos(), n / (2 * tamanhoBloco));
     }
     VERIFICA_IGUAL(conjuntos.tamanho(0), n);
