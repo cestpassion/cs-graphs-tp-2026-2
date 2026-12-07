@@ -6,17 +6,19 @@ CPPFLAGS:= -Isrc -isystem stb
 # Pasta de compilação
 BUILD := build
 
-# Compatibilidade entre Windows e Linux
-ifeq ($(OS), Windows_NT)
-	EXE := .exe
-	CRIAR_BUILD = if not exist $(BUILD) mkdir $(BUILD)
-	REMOVER_BUILD = if exist $(BUILD) rmdir /S /Q $(BUILD)
-	EXECUTAR = $(subst /,\,$<)
+# Compatibilidade entre Windows (mingw32-make) e Linux (make)
+ifeq ($(OS),Windows_NT)
+    # Receitas sempre no cmd, mesmo com sh no PATH (Git Bash, MSYS2)
+    SHELL := cmd.exe
+    EXE := .exe
+    CRIAR_BUILD = if not exist $(BUILD) mkdir $(BUILD)
+    REMOVER_BUILD = if exist $(BUILD) rmdir /S /Q $(BUILD)
+    EXECUTAR = $(subst /,\,$<)
 else
-	EXE := 
-	CRIAR_BUILD = mkdir -p $(BUILD)
-	REMOVER_BUILD = rm -rf $(BUILD)
-	EXECUTAR = ./$<
+    EXE :=
+    CRIAR_BUILD = mkdir -p $(BUILD)
+    REMOVER_BUILD = rm -rf $(BUILD)
+    EXECUTAR = ./$<
 endif
 
 # Arquivos fonte compartilhados
