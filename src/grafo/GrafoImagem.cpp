@@ -82,14 +82,18 @@ double pesoCinza(std::uint8_t p, std::uint8_t q) {
 
 // A maior distância euclidiana entre duas cores RGB é a de preto a branco, 255·√3.
 // Dividir por √3 leva o peso de cor para [0, 255], a mesma escala do cinza, para que
-// um mesmo k ou λ tenha o mesmo significado nos dois modos.
+// um mesmo k ou λ tenha o mesmo significado nos dois modos. A divisão fica dentro da raiz,
+// √(soma / 3), e não fora, √soma / √3: para dois cinzas a distância d, soma / 3 = d² é exato,
+// e o peso é exatamente d, o mesmo do modo cinza, com máximo exatamente 255. Com √soma / √3,
+// 96 dos 256 valores de d davam d + ε (preto–branco dava 255,00000000000003), e um corte em
+// λ inteiro separava em cor pixels que o mesmo corte une em cinza.
 double pesoCor(const std::uint8_t* p, const std::uint8_t* q) {
     double soma = 0.0;
     for (int c = 0; c < 3; ++c) {
         const double d = static_cast<double>(p[c]) - static_cast<double>(q[c]);
         soma += d * d;
     }
-    return std::sqrt(soma) / std::sqrt(3.0);
+    return std::sqrt(soma / 3.0);
 }
 
 GrafoImagem construirGrafo(int largura, int altura, Vizinhanca viz,
