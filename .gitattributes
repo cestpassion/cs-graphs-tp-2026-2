@@ -5,6 +5,9 @@
 *.sh text eol=lf
 Makefile text eol=lf
 
+# CSV (sementes da IFT) em LF: um checkout no Windows não deixa "\r" nos campos lidos no Linux
+*.csv text eol=lf
+
 # Binários
 *.png binary
 *.jpg binary
