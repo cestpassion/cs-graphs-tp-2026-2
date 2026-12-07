@@ -3,8 +3,8 @@
 
 // Monta o caminho de um PNG de saída a partir dos seus identificadores.
 std::string caminhoSaida(const std::string& pasta, const std::string& imagem,
-                         const std::string& metodo, bool cinza,
-                         const std::string& parametros, const std::string& tipo);
+                         const std::string& metodo, bool cinza, const std::string& parametros,
+                         const std::string& tipo);
 struct Medicao {
     std::string imagem, metodo, modo, parametros;
     int largura, altura, vizinhanca, regioes;

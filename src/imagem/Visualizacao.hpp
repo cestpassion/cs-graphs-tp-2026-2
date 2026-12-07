@@ -1,8 +1,8 @@
 #pragma once
+#include <vector>
 #include "imagem/Imagem.hpp"
 #include "segmentacao/Rotulos.hpp"
 #include "segmentacao/Semente.hpp"
-#include <vector>
 
 // Numera os rótulos pela ordem da primeira ocorrência.
 Rotulos compactarRotulos(const Rotulos& r);
