@@ -161,6 +161,44 @@ void testeTamanhosInvalidos() {
     VERIFICA(lancaInvalido([&] { imagemSaliencia(g, salMais); }));
 }
 
+// Confere curvaRegioes com numRegioes e com o número de rótulos de zonasQuasePlanas.
+void verificaCurva(const GrafoImagem& g, const std::vector<double>& lambdas) {
+    const ArvoreGeradora mst = kruskal(g);
+    const std::vector<int> curva = curvaRegioes(mst, lambdas);
+    VERIFICA_IGUAL(curva.size(), lambdas.size());
+    for (std::size_t i = 0; i < lambdas.size() && i < curva.size(); ++i) {
+        VERIFICA_IGUAL(curva[i], numRegioes(mst, lambdas[i]));
+        const Rotulos r = zonasQuasePlanas(mst, lambdas[i]);
+        VERIFICA_IGUAL(curva[i], *std::max_element(r.begin(), r.end()) + 1);
+    }
+}
+
+void testeCurvaRegioes() {
+    // Pesos inteiros pequenos, com muitos empates, e λ fora de ordem, repetidos e não inteiros.
+    for (unsigned semente = 1; semente <= 5; ++semente) {
+        verificaCurva(grafoAleatorio(6, 5, Vizinhanca::Oito, semente),
+                      {-1, 0, 0.5, 1, 2, 3, 4.5, 5, 6, 7, 8, 9, 10, 255, 3, 0});
+    }
+
+    // Pesos reais (‖p − q‖ / √3) de uma imagem colorida com platôs, para λ = 0, 1, ..., 255.
+    std::mt19937 gerador(3);
+    Imagem img{9, 7, 3, std::vector<std::uint8_t>(9 * 7 * 3)};
+    for (std::uint8_t& v : img.dados) {
+        v = static_cast<std::uint8_t>(gerador() % 4 * 64);
+    }
+    std::vector<double> lambdas(256);
+    for (int lambda = 0; lambda < 256; ++lambda) {
+        lambdas[lambda] = lambda;
+    }
+    const GrafoImagem g = construirGrafo(img, Vizinhanca::Oito);
+    verificaCurva(g, lambdas);
+    // A curva não cresce com λ e termina numa região: todo peso é ≤ 255.
+    const std::vector<int> curva = curvaRegioes(kruskal(g), lambdas);
+    VERIFICA(std::is_sorted(curva.rbegin(), curva.rend()));
+    VERIFICA_IGUAL(curva.back(), 1);
+    VERIFICA(curvaRegioes(kruskal(g), {}).empty());
+}
+
 void testePropriedadesAleatorias() {
     const std::vector<double> lambdas = {-1, 0, 1, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10};
     for (unsigned semente = 1; semente <= 20; ++semente) {
@@ -238,6 +276,7 @@ int main() {
     testeSalienciaMenorQueOPeso();
     testeImagemUnitaria();
     testeTamanhosInvalidos();
+    testeCurvaRegioes();
     testePropriedadesAleatorias();
     return resultadoVerifica();
 }

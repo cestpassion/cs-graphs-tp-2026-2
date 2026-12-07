@@ -170,6 +170,26 @@ int numRegioes(const ArvoreGeradora& mst, double lambda) {
     return n - static_cast<int>(abaixo);
 }
 
+std::vector<int> curvaRegioes(const ArvoreGeradora& mst, const std::vector<double>& lambdas) {
+    const int n = mst.largura * mst.altura;
+    std::vector<double> pesos;
+    pesos.reserve(mst.arestas.size());
+    for (const Aresta& e : mst.arestas) {
+        pesos.push_back(e.peso);
+    }
+    std::sort(pesos.begin(), pesos.end());
+
+    std::vector<int> regioes;
+    regioes.reserve(lambdas.size());
+    for (double lambda : lambdas) {
+        // Com os pesos ordenados, os que satisfazem w ≤ λ formam um prefixo.
+        const auto fim = std::partition_point(pesos.begin(), pesos.end(),
+                                              [lambda](double w) { return w <= lambda; });
+        regioes.push_back(n - static_cast<int>(fim - pesos.begin()));
+    }
+    return regioes;
+}
+
 std::vector<double> mapaSaliencia(const GrafoImagem& g, const ArvoreParticoes& t) {
     validarArvore(t, g.numVertices());
     std::vector<double> saliencia;

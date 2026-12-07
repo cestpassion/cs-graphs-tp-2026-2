@@ -47,6 +47,11 @@ Rotulos zonasQuasePlanas(const ArvoreGeradora& mst, double lambda);
 // Número de regiões do corte λ sem montar os rótulos: n − #{arestas da MST com w ≤ λ}.
 int numRegioes(const ArvoreGeradora& mst, double lambda);
 
+// Curva regiões × λ: numRegioes(mst, λ) para cada λ de lambdas, na mesma ordem. Os pesos da
+// MST são ordenados uma única vez, e cada λ custa uma busca binária: O(n log n + L log n) para
+// L valores de λ, em vez de O(L · n).
+std::vector<int> curvaRegioes(const ArvoreGeradora& mst, const std::vector<double>& lambdas);
+
 // Mapa de saliência Ψ(w) = Φ(QFZ(G, w)) (Eq. 9 do artigo): um valor por aresta de g, na mesma
 // ordem de g.arestas. A saliência de {x, y} é o menor λ em que x e y ficam na mesma λ-QFZ, ou
 // seja, a altitude do ancestral comum mais baixo de x e y na árvore de partições, que é o maior
