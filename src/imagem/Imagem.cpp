@@ -1,7 +1,6 @@
 #include "imagem/Imagem.hpp"
 
 #include <cassert>
-#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -87,27 +86,25 @@ bool Imagem::salvar(const std::string& caminho) const {
     return !arquivo.fail();
 }
 
-// converte imagem colorida em tons de cinza
 Imagem Imagem::emCinza() const {
-    if (canais == 1) {  // se já é cinza retorna ele mesmo
-        return *this;
+    if (canais == 1) {
+        return *this;  // já está em cinza: devolve uma cópia
     }
 
     Imagem cinza;
     cinza.largura = largura;
     cinza.altura = altura;
     cinza.canais = 1;
-    // cria imagem com 1 canal
     cinza.dados.resize(static_cast<std::size_t>(largura) * altura);
 
-    for (int y = 0; y < altura; ++y) {  // percorre cada pixel
+    for (int y = 0; y < altura; ++y) {
         for (int x = 0; x < largura; ++x) {
-            // fórmula da luminância
-            const double lum =
-                0.299 * valor(x, y, 0) + 0.587 * valor(x, y, 1) + 0.114 * valor(x, y, 2);
-            // grava luminância como pixel em cinza
-            cinza.dados[static_cast<std::size_t>(y) * largura + x] =
-                static_cast<std::uint8_t>(std::lround(lum));
+            // luminância 0,299 R + 0,587 G + 0,114 B em milésimos, com aritmética inteira:
+            // o + 500 arredonda para o inteiro mais próximo (empates para cima) sem depender
+            // do erro de representação do double
+            const int milesimos =
+                299 * valor(x, y, 0) + 587 * valor(x, y, 1) + 114 * valor(x, y, 2);
+            cinza.definir(x, y, 0, static_cast<std::uint8_t>((milesimos + 500) / 1000));
         }
     }
     return cinza;
