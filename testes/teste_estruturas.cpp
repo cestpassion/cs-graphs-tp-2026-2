@@ -48,16 +48,46 @@ void testeConjuntosDisjuntos() {
     VERIFICA_IGUAL(conjuntos.tamanho(5), 1);
 }
 
-// A compressão de caminho é iterativa: uma cadeia enorme não pode estourar a pilha.
-void testeConjuntosDisjuntosCadeiaGrande() {
-    const int n = 1000000;
+// União por tamanho: o conjunto menor entra embaixo da raiz do maior, esteja ele no
+// primeiro ou no segundo argumento de unir.
+void testeConjuntosDisjuntosUniaoPorTamanho() {
+    ConjuntosDisjuntos conjuntos(5);
+    const int raizMaior = conjuntos.unir(0, 1);
+
+    VERIFICA_IGUAL(conjuntos.unir(2, 0), raizMaior);
+    VERIFICA_IGUAL(conjuntos.unir(1, 3), raizMaior);
+    VERIFICA_IGUAL(conjuntos.unir(4, 3), raizMaior);
+    VERIFICA_IGUAL(conjuntos.tamanho(4), 5);
+}
+
+// Com união por tamanho, a árvore só ganha um nível quando se unem dois conjuntos de mesmo
+// tamanho, então a profundidade nunca passa de log2(n): não há como formar uma cadeia longa
+// (unir(i, i + 1) em sequência, por exemplo, pendura tudo direto na raiz). O pior caso é a
+// árvore binomial, montada aqui unindo blocos vizinhos de mesmo tamanho, nível a nível
+// (1 + 1, 2 + 2, 4 + 4, ...), até sobrar um conjunto com 2^20 elementos e 20 níveis.
+void testeConjuntosDisjuntosArvoreMaisFunda() {
+    const int niveis = 20;
+    const int n = 1 << niveis;
     ConjuntosDisjuntos conjuntos(n);
-    for (int i = 0; i + 1 < n; ++i) {
-        conjuntos.unir(i, i + 1);
+
+    for (int tamanhoBloco = 1; tamanhoBloco < n; tamanhoBloco *= 2) {
+        for (int inicio = 0; inicio < n; inicio += 2 * tamanhoBloco) {
+            conjuntos.unir(inicio, inicio + tamanhoBloco);
+        }
+        // Cada nível une os blocos dois a dois: o número de conjuntos cai pela metade.
+        VERIFICA_IGUAL(conjuntos.numConjuntos(), n / (2 * tamanhoBloco));
     }
-    VERIFICA_IGUAL(conjuntos.numConjuntos(), 1);
     VERIFICA_IGUAL(conjuntos.tamanho(0), n);
-    VERIFICA_IGUAL(conjuntos.raiz(0), conjuntos.raiz(n - 1));
+
+    // raiz percorre (e comprime) os caminhos mais longos: todos chegam à mesma raiz.
+    const int raizFinal = conjuntos.raiz(0);
+    int foraDaRaiz = 0;
+    for (int x = n - 1; x >= 0; --x) {
+        if (conjuntos.raiz(x) != raizFinal) {
+            ++foraDaRaiz;
+        }
+    }
+    VERIFICA_IGUAL(foraDaRaiz, 0);
 }
 
 // Fila de prioridade
@@ -296,7 +326,8 @@ void testeKruskalDesempenho() {
 
 int main() {
     testeConjuntosDisjuntos();
-    testeConjuntosDisjuntosCadeiaGrande();
+    testeConjuntosDisjuntosUniaoPorTamanho();
+    testeConjuntosDisjuntosArvoreMaisFunda();
     testeFilaOrdemCrescente();
     testeFilaEmpateFifo();
     testeFilaIgnoraEntradasDesatualizadas();
