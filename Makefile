@@ -42,12 +42,14 @@ FONTES += src/grafo/Kruskal.cpp
 FONTES += src/grafo/GrafoDirecionado.cpp
 FONTES += src/segmentacao/Felzenszwalb.cpp
 FONTES += src/segmentacao/Cousty.cpp
+FONTES += src/segmentacao/IFT.cpp
 FONTES += src/segmentacao/Arborescencia.cpp
 
 FONTES_APP := src/app/main.cpp
 FONTES_APP += src/app/Opcoes.cpp
 FONTES_APP += src/app/AppFH.cpp
 FONTES_APP += src/app/AppCousty.cpp
+FONTES_APP += src/app/AppIFT.cpp
 FONTES_APP += src/app/AppArborescencia.cpp
 
 # Testes: testes/teste_<modulo>.cpp, executado por make teste-<modulo>
@@ -57,6 +59,8 @@ TESTES += testes/teste_estruturas.cpp
 TESTES += testes/teste_visualizacao.cpp
 TESTES += testes/teste_felzenszwalb.cpp
 TESTES += testes/teste_cousty.cpp
+TESTES += testes/teste_ift.cpp
+TESTES += testes/teste_opcoes.cpp
 TESTES += testes/teste_arborescencia.cpp
 
 # Arquivos de cabeçalho
@@ -88,6 +92,8 @@ $(BUILD)/teste_%$(EXE): testes/teste_%.cpp $(FONTES) $(CABECALHOS) | $(BUILD)
 $(BUILD)/teste_felzenszwalb$(EXE): src/app/AppFH.cpp
 $(BUILD)/teste_arborescencia$(EXE): src/app/AppArborescencia.cpp
 $(BUILD)/teste_cousty$(EXE): src/app/AppCousty.cpp
+$(BUILD)/teste_ift$(EXE): src/app/AppIFT.cpp
+$(BUILD)/teste_opcoes$(EXE): src/app/Opcoes.cpp
 
 # Executa todos os testes: com -k, uma falha não interrompe os demais,
 # e o make termina com erro se algum falhou

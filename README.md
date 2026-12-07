@@ -4,7 +4,7 @@
 
 Trabalho Prático de Teoria de Grafos e Computabilidade, PUC Minas, 2026/2 (Prof. Silvio Jamil F. Guimarães).
 
-> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher), `cousty` (Cousty et al.) e `arborescencia` (arborescência geradora mínima do grafo direcionado) já estão implementados; `ift` está em andamento. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
+> **Situação:** em desenvolvimento. Os métodos `fh` (Felzenszwalb e Huttenlocher), `cousty` (Cousty et al.), `ift` (Image Foresting Transform) e `arborescencia` (arborescência geradora mínima do grafo direcionado) já estão implementados. O trabalho está organizado nas [issues](https://github.com/cestpassion/cs-graphs-tp-2026-2/issues) do marco _Entrega TP 2026/2_. Este README será revisado na issue #12 para descrever exatamente o que for entregue.
 
 ## Sobre
 
@@ -43,7 +43,9 @@ Da implementação pública dos autores, e não do texto do artigo, vem o tamanh
 
 **Cousty et al.** Para cada limiar λ, as _quasi-flat zones_ são as classes de pixels ligados por **algum** caminho cujas arestas pesam no máximo λ (o artigo usa "menos que λ"; com pesos inteiros, o corte λ do programa é o nível λ + 1 do artigo). Variando λ obtém-se uma hierarquia de partições encaixadas. O artigo mostra que toda essa hierarquia pode ser lida em uma Árvore Geradora Mínima e resumida, sem perda, no **mapa de saliência**, que atribui a cada aresta o menor λ em que suas extremidades passam a pertencer à mesma região (na convenção do programa; na Eq. 6 do artigo é esse mínimo − 1, com o mesmo valor).
 
-**Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. O resultado é uma floresta de caminhos ótimos, calculada por um algoritmo no estilo de Dijkstra.
+**Image Foresting Transform.** A partir de sementes rotuladas (por exemplo, "objeto" e "fundo"), cada pixel recebe o rótulo da semente que o alcança pelo caminho de menor custo `f_max`, o peso da aresta mais pesada do caminho. Esse é o custo padrão da IFT e produz uma floresta de caminhos ótimos. Para comparação, a opção `--custo soma` usa `f_sum`, a soma dos pesos das arestas, pelo algoritmo clássico de Dijkstra; `--custo max` seleciona explicitamente o comportamento padrão.
+
+A IFT é a única exceção à regra dos `Rotulos` contíguos: cada pixel guarda o rótulo da semente que o conquistou (o valor do CSV, por exemplo 1 = objeto e 2 = fundo) e −1 se nenhuma semente o alcança. As visualizações e a contagem de regiões compactam os rótulos.
 
 **Grafos direcionados.** Com arcos em vez de arestas, a árvore geradora dá lugar à **arborescência geradora**: uma raiz, com exatamente um arco chegando a cada outro vértice. As estratégias gulosas de Kruskal e Prim deixam de ser corretas; o problema de custo mínimo é resolvido pelo algoritmo de **Chu-Liu/Edmonds**, que também implementamos. Para segmentar, uma raiz virtual ligada a todos os pixels com custo λ entra no grafo, e cada subárvore pendurada nela na arborescência mínima é uma região; α torna os pesos assimétricos, encarecendo a passagem de um pixel escuro para um claro.
 
@@ -83,7 +85,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 | Imagens                | Sempre 1 canal (cinza) ou 3 canais (RGB); o canal alfa é descartado na leitura                                                              |
 | Cinza                  | Luminância `0,299 R + 0,587 G + 0,114 B`                                                                                                    |
 | Pesos                  | Na mesma escala [0, 255] nos dois modos: `\|p − q\|` em cinza e `‖p − q‖ / √3` em cor. Assim `k` e `λ` significam o mesmo em cinza e em cor |
-| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1`                                                                                 |
+| Resultado de um método | `Rotulos`: um inteiro por pixel, contíguos de `0` a `R − 1` (exceção: a IFT, que mantém os rótulos das sementes)                            |
 | Entradas               | Recebidas por `const&`; nenhuma função altera o que recebe                                                                                  |
 | Erros                  | Mensagem clara e código de saída diferente de 0                                                                                             |
 | Testes                 | Um arquivo por módulo em `testes/`, executados por `make testes` e pelo CI                                                                  |
@@ -97,7 +99,7 @@ Valem para todo o código e são o que permite trabalhar em paralelo. Os contrat
 
 ## Uso previsto
 
-> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty` e `arborescencia`; `ift` ainda termina com erro, e `make experimentos` ainda não está integrado. `--mediana` e `--metricas` por enquanto só valem para `fh`, `cousty` e `arborescencia`.
+> Esta interface é a especificação da issue #1. Hoje funcionam os métodos `copia`, `fh`, `cousty`, `ift` e `arborescencia`; `make experimentos` ainda não está integrado. `--mediana` e `--metricas` valem para todos os métodos, exceto o `copia`.
 
 ```bash
 make                    # compila build/grafoseg
@@ -111,7 +113,7 @@ make experimentos       # regenera resultados/ a partir de dados/
 | --------------- | ---------------------------------------------------------------------------------------- |
 | `fh`            | `--k 300`, `--tam-min 20`, `--sigma 0.8`, `--estrategia-cor canais\|rgb` (`canais`)      |
 | `cousty`        | `--lambdas 10,20,40,80`; `--curva <arquivo.csv>` (nenhum): curva regiões × λ, ver abaixo |
-| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`                                |
+| `ift`           | `--sementes dados/sementes/<imagem>.csv` ou `--grade 3x3`; `--custo max\|soma` (`max`)   |
 | `arborescencia` | `--lambda 30` (custo do arco da raiz virtual), `--alfa 1.0` (`0` = simétrico)            |
 | `copia`         | nenhuma (só lê e grava; serve para testar a E/S)                                         |
 
@@ -130,7 +132,9 @@ Opções comuns:
 
 ## Resultados
 
-Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`, `resultados/flor/cousty/cor/lambda40-v8_contornos.png` ou `resultados/flor/arborescencia/cinza/lambda30-alfa1-v8_media.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. O `copia` grava `original_copia.png`.
+Cada execução grava em `<pasta>/<imagem>/<método>/<cinza|cor>/<parâmetros>_<tipo>.png`, por exemplo `resultados/flor/fh/cor/k300-min20-s0.8-canais-v8_regioes.png`, `resultados/flor/cousty/cor/lambda40-v8_contornos.png`, `resultados/flor/ift/cinza/flor-v8-fmax_custo.png` ou `resultados/flor/arborescencia/cinza/lambda30-alfa1-v8_media.png`. Dentro de `<parâmetros>` os termos são separados por `-` e nunca por `_`, que fica reservado para separar os parâmetros do `<tipo>`; nos métodos de segmentação, a vizinhança (`v4` ou `v8`) sempre entra no nome, para que uma execução não sobrescreva a outra. O `copia` grava `original_copia.png`.
+
+Na IFT, `<parâmetros>` começa pela origem das sementes, o nome do CSV sem pasta nem extensão (com `_` trocado por `-`) ou a grade, e termina na vizinhança e na função de custo (`fmax` ou `fsum`), seguidas de `-mediana` quando há o filtro, por exemplo `resultados/flor/ift/cinza/flor-v8-fmax_custo.png`, `resultados/flor/ift/cor/grade3x3-v8-fsum_regioes.png` ou `resultados/flor/ift/cinza/flor-v8-fmax-mediana_contornos.png`. Dois CSVs com o mesmo nome (ou que só diferem em `_` × `-`) geram o mesmo `<parâmetros>`, e a segunda execução sobrescreve a primeira; o nome é conferido antes do cálculo.
 
 | `<tipo>`    | Conteúdo                                         |
 | ----------- | ------------------------------------------------ |

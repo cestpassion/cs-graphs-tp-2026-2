@@ -28,7 +28,12 @@ Imagem contornos(const Rotulos& r, const Imagem& original);
 // máximo"); −inf e NaN viram 0. A normalização não estoura mesmo quando máx − mín não é
 // representável em double.
 Imagem mapaEmCinza(const std::vector<double>& valores, int largura, int altura);
-// Desenha um quadrado 3x3 por semente sobre a imagem, com uma cor por rótulo (mesmo
-// esquema de coresAleatorias, com semente fixa). Lança std::invalid_argument se uma
-// semente estiver fora da imagem.
+// Raio, em pixels, dos marcadores de desenharSementes: max(2, min(largura, altura) / 100),
+// para que continuem visíveis em imagens grandes (5 numa imagem 512 × 512).
+int raioDasSementes(int largura, int altura);
+// Desenha um disco de raio raioDasSementes por semente sobre a imagem, com uma cor por
+// rótulo (mesmo esquema de coresAleatorias, com semente fixa) e um contorno de 1 pixel em
+// preto ou branco, o que contrastar com essa cor. Marcadores próximos podem se sobrepor,
+// mas o pixel de cada semente fica sempre com a cor do seu rótulo. Lança
+// std::invalid_argument se uma semente estiver fora da imagem.
 Imagem desenharSementes(const Imagem& original, const std::vector<Semente>& sementes);
