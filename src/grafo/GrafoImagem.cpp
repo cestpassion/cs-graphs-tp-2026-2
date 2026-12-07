@@ -30,6 +30,15 @@ void validarDimensoes(int largura, int altura) {
     }
 }
 
+// Vizinhanca é um enum class de base int, então static_cast aceita qualquer valor; sem
+// esta verificação, um valor diferente de 4 e 8 viraria vizinhança 4 em silêncio.
+void validarVizinhanca(Vizinhanca viz) {
+    if (viz != Vizinhanca::Quatro && viz != Vizinhanca::Oito) {
+        throw std::invalid_argument(
+            "vizinhanca invalida: " + std::to_string(static_cast<int>(viz)) + " (use 4 ou 8)");
+    }
+}
+
 // Cada pixel liga-se só aos vizinhos à direita e abaixo (e, na vizinhança 8, às duas
 // diagonais de baixo). Assim cada par {a, b} é gerado uma única vez, sem laços, e
 // nenhum vizinho sai da imagem. O template evita o custo de std::function por aresta.
@@ -86,11 +95,13 @@ double pesoCor(const std::uint8_t* p, const std::uint8_t* q) {
 GrafoImagem construirGrafo(int largura, int altura, Vizinhanca viz,
                            const std::function<double(int, int)>& peso) {
     validarDimensoes(largura, altura);
+    validarVizinhanca(viz);
     return gerarArestas(largura, altura, viz, peso);
 }
 
 GrafoImagem construirGrafo(const Imagem& img, Vizinhanca viz) {
     validarDimensoes(img.largura, img.altura);
+    validarVizinhanca(viz);
     if (img.canais != 1 && img.canais != 3) {
         throw std::invalid_argument("imagem deve ter 1 ou 3 canais, recebeu " +
                                     std::to_string(img.canais));
