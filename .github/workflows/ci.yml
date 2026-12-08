@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  build-e-testes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v5
+
+      - name: Verificar versao do compilador
+        run: g++ --version
+
+      - name: Compilar projeto
+        run: make FLAGS_EXTRA=-Werror
+
+      - name: Executar testes
+        run: make testes FLAGS_EXTRA=-Werror
